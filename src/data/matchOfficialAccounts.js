@@ -2,7 +2,7 @@
 
 export const ALL_PMC_FIXTURE_IDS = [
     'pmc-test-fixture-live',
-    ...Array.from({ length: 36 }, (_, i) => 'pmc-fixture-' + (i + 1))
+    ...Array.from({ length: 50 }, (_, i) => 'pmc-fixture-' + (i + 1))
 ];
 
 export const DEFAULT_OFFICIALS = {
