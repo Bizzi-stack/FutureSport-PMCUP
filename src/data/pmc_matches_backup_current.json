@@ -181700,9 +181700,146 @@
           "tombstoneEventIds": []
         },
         "tombstoneEventIds": []
+      },
+      {
+        "id": "pmc-fixture-38",
+        "matchNumber": 38,
+        "date": "2026-11-01T01:00:00.000Z",
+        "time": "21:00",
+        "year": "2026-2027",
+        "round": "Round of 16",
+        "matchday": "Round of 16",
+        "stage": "knockout",
+        "venue": "Speightstown, St. Peter",
+        "ageGroup": "PMC",
+        "tournament": "The Prime Minister's Cup",
+        "homeTeamId": "pmc-club-5",
+        "awayTeamId": "pmc-club-4",
+        "homeTeam": "BRITTON'S HILL",
+        "awayTeam": "PROSHOTTAS",
+        "referee": "Michael Beckles",
+        "commissioner": "Karen Thorne",
+        "operator": "Noah",
+        "status": "upcoming",
+        "homeScore": 0,
+        "awayScore": 0,
+        "events": [],
+        "timeline": [],
+        "playerStats": {},
+        "teamSheetApproved": true,
+        "assignedReferees": [
+          "ref_n_greaves",
+          "ref_i_watkins",
+          "ref_s_thorne"
+        ],
+        "homePlayers": [
+          "pmc-p-5-1",
+          "pmc-p-5-2",
+          "pmc-p-5-3",
+          "pmc-p-5-4",
+          "pmc-p-5-5",
+          "pmc-p-5-6",
+          "pmc-p-5-7",
+          "pmc-p-5-8",
+          "pmc-p-5-9",
+          "pmc-p-5-10",
+          "pmc-p-5-11",
+          "pmc-p-5-12",
+          "pmc-p-5-13",
+          "pmc-p-5-14",
+          "pmc-p-5-15",
+          "pmc-p-5-16",
+          "pmc-p-5-17",
+          "pmc-p-5-18",
+          "pmc-p-5-19"
+        ],
+        "awayPlayers": [
+          "pmc-p-4-1",
+          "pmc-p-4-2",
+          "pmc-p-4-3",
+          "pmc-p-4-4",
+          "pmc-p-4-5",
+          "pmc-p-4-6",
+          "pmc-p-4-7",
+          "pmc-p-4-8",
+          "pmc-p-4-9",
+          "pmc-p-4-10",
+          "pmc-p-4-11",
+          "pmc-p-4-12",
+          "pmc-p-4-13",
+          "pmc-p-4-14",
+          "pmc-p-4-15",
+          "pmc-p-4-16",
+          "pmc-p-4-17",
+          "pmc-p-4-18"
+        ],
+        "homeSquadSelection": {
+          "captainId": "pmc-p-5-1",
+          "formation": "4-3-3",
+          "startingXI": [
+            "pmc-p-5-1",
+            "pmc-p-5-2",
+            "pmc-p-5-3",
+            "pmc-p-5-4",
+            "pmc-p-5-5",
+            "pmc-p-5-6",
+            "pmc-p-5-7",
+            "pmc-p-5-8",
+            "pmc-p-5-9",
+            "pmc-p-5-10",
+            "pmc-p-5-11"
+          ],
+          "benchPlayers": [
+            "pmc-p-5-12",
+            "pmc-p-5-13",
+            "pmc-p-5-14",
+            "pmc-p-5-15",
+            "pmc-p-5-16",
+            "pmc-p-5-17",
+            "pmc-p-5-18",
+            "pmc-p-5-19"
+          ],
+          "validationStatus": "approved"
+        },
+        "awaySquadSelection": {
+          "captainId": "pmc-p-4-1",
+          "formation": "4-3-3",
+          "startingXI": [
+            "pmc-p-4-1",
+            "pmc-p-4-2",
+            "pmc-p-4-3",
+            "pmc-p-4-4",
+            "pmc-p-4-5",
+            "pmc-p-4-6",
+            "pmc-p-4-7",
+            "pmc-p-4-8",
+            "pmc-p-4-9",
+            "pmc-p-4-10",
+            "pmc-p-4-11"
+          ],
+          "benchPlayers": [
+            "pmc-p-4-12",
+            "pmc-p-4-13",
+            "pmc-p-4-14",
+            "pmc-p-4-15",
+            "pmc-p-4-16",
+            "pmc-p-4-17",
+            "pmc-p-4-18"
+          ],
+          "validationStatus": "approved"
+        },
+        "liveState": {
+          "period": "1H",
+          "isRunning": false,
+          "elapsedOffset": 0,
+          "playerStats": {},
+          "timeline": [],
+          "tombstoneEventIds": []
+        },
+        "tombstoneEventIds": []
       }
     ],
-    "updatedAt": 1793319505282
+    "updatedAt": 1793472612816
   },
   "updated_at": "2026-10-05 22:19:00.1+00"
 }
