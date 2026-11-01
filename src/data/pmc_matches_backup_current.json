@@ -181837,9 +181837,152 @@
           "tombstoneEventIds": []
         },
         "tombstoneEventIds": []
+      },
+      {
+        "id": "pmc-fixture-39",
+        "matchNumber": 39,
+        "date": "2026-11-02T01:00:00.000Z",
+        "time": "21:00",
+        "year": "2026-2027",
+        "round": "Round of 16",
+        "matchday": "Round of 16",
+        "stage": "knockout",
+        "venue": "Speightstown, St. Peter",
+        "ageGroup": "PMC",
+        "tournament": "The Prime Minister's Cup",
+        "homeTeamId": "pmc-club-14",
+        "awayTeamId": "pmc-club-29",
+        "homeTeam": "PARADISE",
+        "awayTeam": "DEACONS FC",
+        "referee": "Michael Beckles",
+        "commissioner": "Karen Thorne",
+        "operator": "Noah",
+        "status": "upcoming",
+        "homeScore": 0,
+        "awayScore": 0,
+        "events": [],
+        "timeline": [],
+        "playerStats": {},
+        "teamSheetApproved": true,
+        "assignedReferees": [
+          "ref_n_greaves",
+          "ref_i_watkins",
+          "ref_s_thorne"
+        ],
+        "homePlayers": [
+          "pmc-p-14-1",
+          "pmc-p-14-2",
+          "pmc-p-14-3",
+          "pmc-p-14-4",
+          "pmc-p-14-5",
+          "pmc-p-14-6",
+          "pmc-p-14-7",
+          "pmc-p-14-8",
+          "pmc-p-14-9",
+          "pmc-p-14-10",
+          "pmc-p-14-11",
+          "pmc-p-14-12",
+          "pmc-p-14-13",
+          "pmc-p-14-14",
+          "pmc-p-14-15",
+          "pmc-p-14-16",
+          "pmc-p-14-17",
+          "pmc-p-14-18"
+        ],
+        "awayPlayers": [
+          "pmc-p-29-1",
+          "pmc-p-29-2",
+          "pmc-p-29-3",
+          "pmc-p-29-4",
+          "pmc-p-29-5",
+          "pmc-p-29-6",
+          "pmc-p-29-7",
+          "pmc-p-29-8",
+          "pmc-p-29-9",
+          "pmc-p-29-10",
+          "pmc-p-29-11",
+          "pmc-p-29-12",
+          "pmc-p-29-13",
+          "pmc-p-29-14",
+          "pmc-p-29-15",
+          "pmc-p-29-16",
+          "pmc-p-29-17",
+          "pmc-p-29-18",
+          "pmc-p-29-19",
+          "pmc-p-29-20",
+          "pmc-p-29-21",
+          "pmc-p-29-22"
+        ],
+        "homeSquadSelection": {
+          "captainId": "pmc-p-14-1",
+          "formation": "4-3-3",
+          "startingXI": [
+            "pmc-p-14-1",
+            "pmc-p-14-2",
+            "pmc-p-14-3",
+            "pmc-p-14-4",
+            "pmc-p-14-5",
+            "pmc-p-14-6",
+            "pmc-p-14-7",
+            "pmc-p-14-8",
+            "pmc-p-14-9",
+            "pmc-p-14-10",
+            "pmc-p-14-11"
+          ],
+          "benchPlayers": [
+            "pmc-p-14-12",
+            "pmc-p-14-13",
+            "pmc-p-14-14",
+            "pmc-p-14-15",
+            "pmc-p-14-16",
+            "pmc-p-14-17",
+            "pmc-p-14-18"
+          ],
+          "validationStatus": "approved"
+        },
+        "awaySquadSelection": {
+          "captainId": "pmc-p-29-1",
+          "formation": "4-3-3",
+          "startingXI": [
+            "pmc-p-29-1",
+            "pmc-p-29-2",
+            "pmc-p-29-3",
+            "pmc-p-29-4",
+            "pmc-p-29-5",
+            "pmc-p-29-6",
+            "pmc-p-29-7",
+            "pmc-p-29-8",
+            "pmc-p-29-9",
+            "pmc-p-29-10",
+            "pmc-p-29-11"
+          ],
+          "benchPlayers": [
+            "pmc-p-29-12",
+            "pmc-p-29-13",
+            "pmc-p-29-14",
+            "pmc-p-29-15",
+            "pmc-p-29-16",
+            "pmc-p-29-17",
+            "pmc-p-29-18",
+            "pmc-p-29-19",
+            "pmc-p-29-20",
+            "pmc-p-29-21",
+            "pmc-p-29-22"
+          ],
+          "validationStatus": "approved"
+        },
+        "liveState": {
+          "period": "1H",
+          "isRunning": false,
+          "elapsedOffset": 0,
+          "playerStats": {},
+          "timeline": [],
+          "tombstoneEventIds": []
+        },
+        "tombstoneEventIds": []
       }
     ],
-    "updatedAt": 1793472612816
+    "updatedAt": 1793576670797
   },
   "updated_at": "2026-10-05 22:19:00.1+00"
 }
