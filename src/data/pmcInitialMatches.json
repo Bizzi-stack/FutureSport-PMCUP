@@ -34106,7 +34106,8 @@
       "pmc-p-10-22",
       "pmc-p-10-23",
       "pmc-p-10-24",
-      "pmc-p-10-25"
+      "pmc-p-10-25",
+      "pmc-p-10-26"
     ],
     "awayPlayers": [
       "pmc-p-9-1",
@@ -34126,68 +34127,70 @@
       "pmc-p-9-15",
       "pmc-p-9-16",
       "pmc-p-9-17",
-      "pmc-p-9-18"
+      "pmc-p-9-18",
+      "pmc-p-9-19",
+      "pmc-p-9-20",
+      "pmc-p-9-21",
+      "pmc-p-9-22"
     ],
     "homeSquadSelection": {
-      "captainId": "pmc-p-10-1",
-      "formation": "4-3-3",
+      "captainId": "pmc-p-10-9",
+      "formation": "3-4-3",
       "startingXI": [
-        "pmc-p-10-1",
-        "pmc-p-10-2",
-        "pmc-p-10-3",
-        "pmc-p-10-4",
-        "pmc-p-10-5",
-        "pmc-p-10-6",
         "pmc-p-10-7",
-        "pmc-p-10-8",
+        "pmc-p-10-16",
         "pmc-p-10-9",
-        "pmc-p-10-10",
-        "pmc-p-10-11"
+        "pmc-p-10-8",
+        "pmc-p-10-5",
+        "pmc-p-10-24",
+        "pmc-p-10-19",
+        "pmc-p-10-2",
+        "pmc-p-10-17",
+        "pmc-p-10-1",
+        "pmc-p-10-21"
       ],
       "benchPlayers": [
+        "pmc-p-10-6",
+        "pmc-p-10-15",
+        "pmc-p-10-10",
+        "pmc-p-10-3",
+        "pmc-p-10-22",
         "pmc-p-10-12",
         "pmc-p-10-13",
-        "pmc-p-10-14",
-        "pmc-p-10-15",
-        "pmc-p-10-16",
-        "pmc-p-10-17",
-        "pmc-p-10-18",
-        "pmc-p-10-19",
-        "pmc-p-10-20",
-        "pmc-p-10-21",
-        "pmc-p-10-22",
-        "pmc-p-10-23",
-        "pmc-p-10-24",
-        "pmc-p-10-25"
+        "pmc-p-10-26"
       ],
-      "validationStatus": "approved"
+      "validationStatus": "approved",
+      "submittedBy": "WOTTON FC",
+      "submittedAt": "2026-11-03T20:00:00.000Z"
     },
     "awaySquadSelection": {
-      "captainId": "pmc-p-9-1",
+      "captainId": "pmc-p-9-8",
       "formation": "4-3-3",
       "startingXI": [
         "pmc-p-9-1",
-        "pmc-p-9-2",
-        "pmc-p-9-3",
+        "pmc-p-9-13",
+        "pmc-p-9-16",
         "pmc-p-9-4",
+        "pmc-p-9-15",
+        "pmc-p-9-19",
         "pmc-p-9-5",
-        "pmc-p-9-6",
-        "pmc-p-9-7",
         "pmc-p-9-8",
-        "pmc-p-9-9",
-        "pmc-p-9-10",
-        "pmc-p-9-11"
+        "pmc-p-9-20",
+        "pmc-p-9-11",
+        "pmc-p-9-14"
       ],
       "benchPlayers": [
-        "pmc-p-9-12",
-        "pmc-p-9-13",
-        "pmc-p-9-14",
-        "pmc-p-9-15",
-        "pmc-p-9-16",
-        "pmc-p-9-17",
-        "pmc-p-9-18"
+        "pmc-p-9-9",
+        "pmc-p-9-6",
+        "pmc-p-9-3",
+        "pmc-p-9-2",
+        "pmc-p-9-18",
+        "pmc-p-9-21",
+        "pmc-p-9-22"
       ],
-      "validationStatus": "approved"
+      "validationStatus": "approved",
+      "submittedBy": "PRIDE OF GALL HILL",
+      "submittedAt": "2026-11-03T20:00:00.000Z"
     },
     "liveState": {
       "period": "1H",
@@ -34197,7 +34200,22 @@
       "timeline": [],
       "tombstoneEventIds": []
     },
-    "tombstoneEventIds": []
+    "tombstoneEventIds": [],
+    "homeOfficials": {
+      "coach": "FABIAN MASSIAH",
+      "manager": "GLENN GIBBONS",
+      "assistantManager": "Rasheed Belgrave",
+      "assistantCoach": "TROY WICKHAM",
+      "medic": "Mikah Cumberbatch"
+    },
+    "awayOfficials": {
+      "coach": "BARRY TAYLOR",
+      "manager": "TERRY BENSKIN",
+      "assistantManager": "MICHELLE BOURNE",
+      "assistantCoach": "RANALDO MARQUES",
+      "medic": "JALICIA NEIL",
+      "doctor": "WENDEL DICK ( EQUIPMENT MANAGER)"
+    }
   },
   {
     "id": "pmc-fixture-42",
