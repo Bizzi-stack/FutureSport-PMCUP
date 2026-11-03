@@ -85,25 +85,51 @@ export function generatePmcPerformance(isGk) {
 const allPmcStudents = [];
 
 const FALLBACK_CLUB_ROSTERS = {
-    8: [
-        { name: 'Terrel Murphy', number: 13 },
-        { name: 'Ajanie Payne', number: 5 },
-        { name: 'Kimari Clarke', number: 29 },
-        { name: 'Remario Steele', number: 4 },
-        { name: 'Demarko Bynoe', number: 2 },
-        { name: 'Shaka Bishop', number: 19 },
-        { name: 'Thiago Harding', number: 17 },
-        { name: 'Jevere Sampson-Brathwaite', number: 16 },
-        { name: 'Rojae Collins', number: 7 },
-        { name: 'Shane Alleyne', number: 14 },
-        { name: 'Tyrell Walrond', number: 11 },
-        { name: 'Kadeem Brewster', number: 10 },
-        { name: 'Joshua Bayne', number: 18 },
-        { name: 'Remy Samuel', number: 20 },
-        { name: 'Shakeri Blades', number: 28 },
-        { name: 'Bradley Alleyne', number: 8 },
-        { name: 'Shamal Crick', number: 6 },
-        { name: 'Zachari Inniss', number: 1 }
+        8: [
+        { name: 'Terrel Murphy', number: 13, position: 'Goalkeeper' },
+        { name: 'Ajanie Payne', number: 5, position: 'Defender' },
+        { name: 'Kimari Clarke', number: 29, position: 'Defender' },
+        { name: 'Remario Steele', number: 4, position: 'Defender' },
+        { name: 'Demarko Bynoe', number: 2, position: 'Defender' },
+        { name: 'Shaka Bishop', number: 19, position: 'Midfielder' },
+        { name: 'Thiago Harding', number: 17, position: 'Midfielder' },
+        { name: 'Jevere Sampson-Brathwaite', number: 16, position: 'Midfielder' },
+        { name: 'Rojae Collins', number: 7, position: 'Forward' },
+        { name: 'Shane Alleyne', number: 14, position: 'Forward' },
+        { name: 'Tyrell Walrond', number: 11, position: 'Forward' },
+        { name: 'Kadeem Brewster', number: 10, position: 'Midfielder' },
+        { name: 'Joshua Bayne', number: 18, position: 'Midfielder' },
+        { name: 'Remy Samuel', number: 20, position: 'Midfielder' },
+        { name: 'Shakeri Blades', number: 28, position: 'Midfielder' },
+        { name: 'Bradley Alleyne', number: 8, position: 'Midfielder' },
+        { name: 'Shamal Crick', number: 6, position: 'Forward' },
+        { name: 'Zachari Inniss', number: 1, position: 'Goalkeeper' },
+        { name: 'Tigue Blades', number: 3, position: 'Defender' },
+        { name: 'Tyrell Bancroft', number: null, position: 'Forward' },
+        { name: 'Kyle Goodman', number: null, position: 'Defender' }
+    ],
+    21: [
+        { name: 'Kishmar Primus', number: 1, position: 'Goalkeeper' },
+        { name: 'Ricardio Morris', number: 2, position: 'Defender' },
+        { name: 'Hadan Holligan', number: 4, position: 'Midfielder' },
+        { name: 'Jaheim Neblett', number: 5, position: 'Defender' },
+        { name: 'Akeem Hill', number: 6, position: 'Defender' },
+        { name: 'Ackeel Applewhaite', number: 7, position: 'Midfielder' },
+        { name: 'Armando Lashley', number: 9, position: 'Forward' },
+        { name: 'Mario Williams', number: 19, position: 'Defender' },
+        { name: 'Darius Boyce', number: 22, position: 'Midfielder' },
+        { name: 'Rashad Jules', number: 23, position: 'Forward' },
+        { name: 'Ranaldo Trim', number: 27, position: 'Midfielder' },
+        { name: 'Kemar Headley', number: 11, position: 'Forward' },
+        { name: 'Lemar Catlyn', number: 12, position: 'Defender' },
+        { name: 'Rashad Smith', number: 18, position: 'Midfielder' },
+        { name: 'Nicoli Brathwaite', number: 26, position: 'Defender' },
+        { name: 'Shaquon Phillips', number: 30, position: 'Forward' },
+        { name: 'Ray Francis', number: 32, position: 'Midfielder' },
+        { name: 'Romario Small', number: 33, position: 'Forward' },
+        { name: 'Romario Harewood', number: 8, position: 'Midfielder' },
+        { name: 'Issac Phillips', number: 14, position: 'Midfielder' },
+        { name: 'Rommell Bynoe', number: 25, position: 'Midfielder' }
     ],
     9: [
         { name: 'Justin Neil', number: 1 },
@@ -157,7 +183,8 @@ PMC_SCHOOLS.forEach((club, cIdx) => {
             return {
                 id: club.rawId * 1000 + idx + 1,
                 name: isObj ? entry.name : entry,
-                number: isObj ? entry.number : idx + 1
+                number: isObj ? entry.number : idx + 1,
+                position: isObj ? entry.position : undefined
             };
         });
     }

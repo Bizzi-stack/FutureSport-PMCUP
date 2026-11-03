@@ -182030,7 +182030,10 @@
           "pmc-p-21-15",
           "pmc-p-21-16",
           "pmc-p-21-17",
-          "pmc-p-21-18"
+          "pmc-p-21-18",
+          "pmc-p-21-19",
+          "pmc-p-21-20",
+          "pmc-p-21-21"
         ],
         "awayPlayers": [
           "pmc-p-8-1",
@@ -182050,61 +182053,68 @@
           "pmc-p-8-15",
           "pmc-p-8-16",
           "pmc-p-8-17",
-          "pmc-p-8-18"
+          "pmc-p-8-18",
+          "pmc-p-8-19",
+          "pmc-p-8-20",
+          "pmc-p-8-21"
         ],
         "homeSquadSelection": {
-          "captainId": "pmc-p-21-1",
+          "captainId": "pmc-p-21-3",
           "formation": "4-3-3",
           "startingXI": [
             "pmc-p-21-1",
+            "pmc-p-21-9",
+            "pmc-p-21-5",
+            "pmc-p-21-8",
             "pmc-p-21-2",
             "pmc-p-21-3",
+            "pmc-p-21-11",
             "pmc-p-21-4",
-            "pmc-p-21-5",
-            "pmc-p-21-6",
-            "pmc-p-21-7",
-            "pmc-p-21-8",
-            "pmc-p-21-9",
             "pmc-p-21-10",
-            "pmc-p-21-11"
+            "pmc-p-21-7",
+            "pmc-p-21-6"
           ],
           "benchPlayers": [
+            "pmc-p-21-19",
             "pmc-p-21-12",
             "pmc-p-21-13",
-            "pmc-p-21-14",
+            "pmc-p-21-20",
+            "pmc-p-21-21",
             "pmc-p-21-15",
-            "pmc-p-21-16",
-            "pmc-p-21-17",
-            "pmc-p-21-18"
+            "pmc-p-21-16"
           ],
-          "validationStatus": "approved"
+          "validationStatus": "approved",
+          "submittedBy": "WEYMOUTH WALES",
+          "submittedAt": "2026-11-03T18:00:00.000Z"
         },
         "awaySquadSelection": {
-          "captainId": "pmc-p-8-1",
+          "captainId": "pmc-p-8-13",
           "formation": "4-3-3",
           "startingXI": [
             "pmc-p-8-1",
             "pmc-p-8-2",
             "pmc-p-8-3",
             "pmc-p-8-4",
-            "pmc-p-8-5",
-            "pmc-p-8-6",
-            "pmc-p-8-7",
+            "pmc-p-8-19",
             "pmc-p-8-8",
-            "pmc-p-8-9",
-            "pmc-p-8-10",
-            "pmc-p-8-11"
-          ],
-          "benchPlayers": [
-            "pmc-p-8-12",
             "pmc-p-8-13",
             "pmc-p-8-14",
-            "pmc-p-8-15",
-            "pmc-p-8-16",
             "pmc-p-8-17",
-            "pmc-p-8-18"
+            "pmc-p-8-10",
+            "pmc-p-8-9"
           ],
-          "validationStatus": "approved"
+          "benchPlayers": [
+            "pmc-p-8-18",
+            "pmc-p-8-20",
+            "pmc-p-8-21",
+            "pmc-p-8-15",
+            "pmc-p-8-6",
+            "pmc-p-8-7",
+            "pmc-p-8-5"
+          ],
+          "validationStatus": "approved",
+          "submittedBy": "ATLAS UNITED",
+          "submittedAt": "2026-11-03T18:00:00.000Z"
         },
         "liveState": {
           "period": "1H",
@@ -182114,7 +182124,19 @@
           "timeline": [],
           "tombstoneEventIds": []
         },
-        "tombstoneEventIds": []
+        "tombstoneEventIds": [],
+        "homeOfficials": {
+          "coach": "ASQUITH HOWELL",
+          "manager": "ALPHONSO LEWIS",
+          "assistantCoach": "ANDREW JEAN",
+          "medic": "JEVAUN MASON"
+        },
+        "awayOfficials": {
+          "coach": "KREG STUART",
+          "manager": "DELANO BROWNE",
+          "assistantCoach": "RENALDO LOWE",
+          "medic": "SHANIQUA BECKLES"
+        }
       },
       {
         "id": "pmc-fixture-41",
@@ -182689,7 +182711,7 @@
         "tombstoneEventIds": []
       }
     ],
-    "updatedAt": 1793739654713
+    "updatedAt": 1793742457490
   },
   "updated_at": "2026-10-05 22:19:00.1+00"
 }
