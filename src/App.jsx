@@ -303,10 +303,10 @@ function App() {
 
   const [pmcStudents, setPmcStudents] = useState(() => {
     try {
-      ['eduvision-pmc-students', 'eduvision-pmc-students-v4', 'eduvision-pmc-students-v5', 'eduvision-pmc-students-v6', 'eduvision-pmc-students-v7', 'eduvision-pmc-students-v8', 'eduvision-pmc-students-v9', 'eduvision-pmc-students-v10'].forEach(k => {
+      ['eduvision-pmc-students', 'eduvision-pmc-students-v4', 'eduvision-pmc-students-v5', 'eduvision-pmc-students-v6', 'eduvision-pmc-students-v7', 'eduvision-pmc-students-v8', 'eduvision-pmc-students-v9', 'eduvision-pmc-students-v10', 'eduvision-pmc-students-v11'].forEach(k => {
         try { localStorage.removeItem(k); } catch {}
       });
-      const saved = localStorage.getItem('eduvision-pmc-students-v11');
+      const saved = localStorage.getItem('eduvision-pmc-students-v12');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -318,7 +318,18 @@ function App() {
           });
           if (!hasLegacyMock) {
             const parsedMap = new Map(parsed.map(p => [p.id, p]));
-            return PMC_STUDENTS.map(p => parsedMap.get(p.id) || p);
+            return PMC_STUDENTS.map(p => {
+              const cached = parsedMap.get(p.id);
+              if (!cached) return p;
+              return {
+                ...cached,
+                name: p.name,
+                jerseyNumber: p.jerseyNumber !== undefined ? p.jerseyNumber : cached.jerseyNumber,
+                position: p.position || cached.position,
+                schoolId: p.schoolId || cached.schoolId,
+                teamAssignments: p.teamAssignments || cached.teamAssignments
+              };
+            });
           }
         }
       }
@@ -330,7 +341,7 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('eduvision-pmc-students-v11', JSON.stringify(pmcStudents));
+      localStorage.setItem('eduvision-pmc-students-v12', JSON.stringify(pmcStudents));
     } catch {}
   }, [pmcStudents]);
   const [allTeams, setAllTeams] = useState(() => {

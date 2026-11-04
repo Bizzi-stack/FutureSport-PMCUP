@@ -153,7 +153,7 @@ const FALLBACK_CLUB_ROSTERS = {
         { name: 'Klyde Atherley', number: 4, position: 'Midfielder' },
         { name: 'Shaquann Jones', number: 17, position: 'Forward' },
         { name: 'Christian Brewster', number: null, position: 'Midfielder' },
-        { name: 'D\'Andre Mitchell', number: null, position: 'Defender' }
+        { name: 'D\'Andre Mitchell', number: 18, position: 'Defender' }
     ],
     10: [
         { name: 'Shabari Lynch', number: 17, position: 'Forward' },
