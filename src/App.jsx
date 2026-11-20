@@ -461,11 +461,18 @@ function App() {
   const [pmcMatches, setPmcMatches] = useState(() => {
     try {
       localStorage.removeItem('eduvision-pmc-matches-v7');
-      const saved = localStorage.getItem('eduvision-pmc-matches-v8');
+      localStorage.removeItem('eduvision-pmc-matches-v8');
+      localStorage.removeItem('eduvision-pmc-matches-v9');
+      localStorage.removeItem('eduvision-pmc-matches-v10');
+      const saved = localStorage.getItem('eduvision-pmc-matches-v11');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return sanitizeMatchState(parsed);
+          const map = new Map(parsed.map(m => [m.id, m]));
+          (PMC_MATCHES || []).forEach(m => {
+            if (!map.has(m.id) || m.isTestMatch) map.set(m.id, m);
+          });
+          return sanitizeMatchState(Array.from(map.values()));
         }
       }
     } catch (err) {
@@ -521,7 +528,7 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('eduvision-pmc-matches-v8', JSON.stringify(pmcMatches));
+      localStorage.setItem('eduvision-pmc-matches-v11', JSON.stringify(pmcMatches));
     } catch { /* ignored */ }
   }, [pmcMatches]);
 
@@ -597,8 +604,8 @@ function App() {
         { id: 'club_rosters', label: 'Senior Club Roster Directory' },
         { id: 'competitions', label: 'PMC Fixtures & Standings' }
       ];
-      if (userRole === 'supervisor') {
-        tabs.push({ id: 'club_hub', label: 'Club Stats & Tactics Hub' });
+      if (true) {
+        tabs.push({ id: 'club_hub', label: '📊 Club Data Hub & Coach Portal' });
       }
       return tabs;
     }
@@ -606,7 +613,7 @@ function App() {
       { id: 'registrations', label: 'School & Player Registrations' },
       { id: 'competitions', label: 'Competition Setup' }
     ];
-    if (userRole === 'supervisor') {
+    if (true) {
       tabs.push({ id: 'club_hub', label: 'School Stats & Squad Hub' });
     }
     return tabs;
@@ -646,7 +653,10 @@ function App() {
     setPmcMatches(sanitized);
     try {
       localStorage.removeItem('eduvision-pmc-matches-v7');
-      localStorage.setItem('eduvision-pmc-matches-v8', JSON.stringify(sanitized));
+      localStorage.removeItem('eduvision-pmc-matches-v8');
+      localStorage.removeItem('eduvision-pmc-matches-v9');
+      localStorage.removeItem('eduvision-pmc-matches-v10');
+      localStorage.setItem('eduvision-pmc-matches-v11', JSON.stringify(sanitized));
       pushMatchesToCloud(sanitized);
     } catch {}
   };
@@ -1535,6 +1545,8 @@ function App() {
                       matches={displayMatches}
                       allPlayers={displayStudents}
                       onUpdateMatch={handleUpdateMatch}
+                      onOpenQuickTest={() => setShowQuickTestModal(true)}
+                      onAddMatches={handleAddMatches}
                       readOnly={isReadOnly}
                   />
                 )}
@@ -1567,6 +1579,8 @@ function App() {
                   matches={displayMatches}
                   allPlayers={combinedAllPlayers}
                   onUpdateMatch={handleUpdateMatch}
+                  onOpenQuickTest={() => setShowQuickTestModal(true)}
+                  onAddMatches={handleAddMatches}
               />
           )}
 
@@ -1758,6 +1772,7 @@ function App() {
           schools={displaySchools}
           teams={displayTeams}
           allStudents={displayStudents}
+          tournament={selectedTournament}
           onAddMatch={(newMatch) => {
             handleAddMatches([newMatch]);
           }}

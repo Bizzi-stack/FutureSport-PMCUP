@@ -209,7 +209,20 @@ export default function MatchdaySquadSelection({ matches, schoolId, allPlayers, 
         if (found.length === 0 && pool !== PMC_MATCHES) {
             found = (PMC_MATCHES || []).filter(m => isMatchForTeam(m, schoolId, myTeam?.id, schoolNameStr));
         }
-        return found;
+
+        // Include testing arenas so coaches can practice and test Halftime & Live squad submissions
+        const testArenas = (pool || []).filter(m => 
+            m.isTestMatch === true || 
+            m.isSandboxMatch === true || 
+            (m.id && String(m.id).includes('test-fixture'))
+        );
+
+        const map = new Map();
+        [...testArenas, ...found].forEach(m => {
+            if (!map.has(m.id)) map.set(m.id, m);
+        });
+
+        return Array.from(map.values());
     }, [matches, schoolId, schoolName, schools, allTeams]);
 
     const selectedMatch = useMemo(() => {
