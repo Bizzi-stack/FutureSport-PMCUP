@@ -18,7 +18,7 @@ import {
   WOMENS_PMC_YEARS,
   ensureWomensPmcPlayerIdentities
 } from './data/pmcWomensData';
-import { pushMatchesToCloud, broadcastSandboxMatches, subscribeToRealtimeSync, subscribeToSandboxSync, mergeCloudMatches } from './utils/realtimeSync';
+import { pushMatchesToCloud, pushWomensMatchesToCloud, broadcastSandboxMatches, subscribeToRealtimeSync, subscribeToWomensRealtimeSync, subscribeToSandboxSync, mergeCloudMatches } from './utils/realtimeSync';
 import { applyMatchContributions, cleanStudentsForSave, loadAndMergeStudents, migrateTermsToMatchdays, isPmcMatch, isPmcTournament } from './utils/matchEngine';
 import { exportClassReport } from './utils/exportReport';
 import QuickTestFixtureModal from './components/admin/QuickTestFixtureModal';
@@ -569,28 +569,28 @@ function App() {
     return unsubscribe;
   }, []);
 
-  // Realtime Cross-Tab Broadcast Synchronization for Testing Sandbox
+  // Realtime Cross-Device Synchronization for Production Women's Prime Minister's Cup
   useEffect(() => {
-    const unsubscribe = subscribeToSandboxSync((sandboxMatches) => {
-      if (sandboxMatches && Array.isArray(sandboxMatches) && sandboxMatches.length > 0) {
-        const sanitized = sanitizeMatchState(sandboxMatches).filter(m => !isPmcMatch(m));
+    const unsubscribe = subscribeToWomensRealtimeSync((cloudWomensMatches) => {
+      if (cloudWomensMatches && Array.isArray(cloudWomensMatches) && cloudWomensMatches.length > 0) {
+        const sanitized = sanitizeMatchState(cloudWomensMatches).filter(m => !isPmcMatch(m));
         if (sanitized.length > 0) {
           setUclMatches(prev => mergeCloudMatches(prev, sanitized));
           setMatches(prev => mergeCloudMatches(prev, sanitized));
         }
 
-        const finishedSandbox = sanitized.filter(m => ['approved', 'completed', 'refereed'].includes(m.status));
-        if (finishedSandbox.length > 0) {
+        const finishedWomens = sanitized.filter(m => ['approved', 'completed', 'refereed'].includes(m.status));
+        if (finishedWomens.length > 0) {
           setUclPlayers(prev => {
             let updated = prev;
-            finishedSandbox.forEach(m => {
+            finishedWomens.forEach(m => {
               updated = applyMatchContributions(updated, m);
             });
             return updated;
           });
           setAllStudents(prev => {
             let updated = prev;
-            finishedSandbox.forEach(m => {
+            finishedWomens.forEach(m => {
               updated = applyMatchContributions(updated, m);
             });
             return updated;
@@ -652,7 +652,7 @@ function App() {
     } else {
       const addFn = prev => {
         const next = [...prev, ...newMatches];
-        broadcastSandboxMatches(next);
+        pushWomensMatchesToCloud(next);
         return next;
       };
       setUclMatches(addFn);
@@ -1018,7 +1018,7 @@ function App() {
         : [...(uclMatches || []), updatedMatch];
       setUclMatches(nextMatches);
       setMatches(nextMatches);
-      broadcastSandboxMatches(nextMatches);
+      pushWomensMatchesToCloud(nextMatches);
 
       if (['approved', 'completed', 'refereed'].includes(updatedMatch.status)) {
         setUclPlayers(prev => applyMatchContributions(prev, updatedMatch));
@@ -1145,71 +1145,16 @@ function App() {
               <span style={{
                 fontSize: '13px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px',
                 color: '#38bdf8'
-              }} title="The Prime Minister's Cup 2026 — Women's Tournament">
+              }} title="Official Live Women's Production tournament connected to Supabase cloud database and API">
                 <span>👑</span>
-                <span>Prime Minister's Cup · WOMEN'S TOURNAMENT</span>
+                <span>Prime Minister's Cup · WOMEN'S PRODUCTION VAULT</span>
               </span>
               <span style={{
                 fontSize: '10px', fontWeight: '800', padding: '2px 8px', borderRadius: '6px',
-                background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185', border: '1px solid rgba(244, 63, 94, 0.35)'
+                background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)'
               }}>
-                🏆 Women's Final
+                🔒 Live API Active
               </span>
-
-              {/* Sandbox Quick Actions */}
-              {!isReadOnly && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '4px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickTestModal(true)}
-                    style={{
-                      fontSize: '11px', fontWeight: '800', padding: '4px 10px', borderRadius: '6px',
-                      background: 'rgba(56, 189, 248, 0.25)', color: '#38bdf8',
-                      border: '1px solid rgba(56, 189, 248, 0.5)', cursor: 'pointer',
-                      display: 'flex', alignItems: 'center', gap: '4px'
-                    }}
-                    title="Create a quick Women's PM Cup test fixture"
-                  >
-                    <span>+</span> Add Match
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm("Reset Women's PM Cup fixtures back to the Women's Final?")) {
-                        handleResetSandboxMatches();
-                      }
-                    }}
-                    style={{
-                      fontSize: '10px', fontWeight: '700', padding: '3px 8px', borderRadius: '6px',
-                      background: 'rgba(255,255,255,0.08)', color: 'var(--text-secondary)',
-                      border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer'
-                    }}
-                    title="Reset Women's PM Cup to the Final fixture"
-                  >
-                    ↻ Reset Final
-                  </button>
-                </div>
-              )}
-
-              {/* Strict Session Isolation: Exit Sandbox Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm("Exit Women's PM Cup and return to login?")) {
-                    setIsAuthenticated(false);
-                    sessionStorage.clear();
-                  }
-                }}
-                style={{
-                  fontSize: '11px', fontWeight: '800', padding: '4px 10px', borderRadius: '6px',
-                  background: 'rgba(255, 255, 255, 0.08)', color: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.2)', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', gap: '4px', marginLeft: '4px'
-                }}
-                title="Exit Sandbox and return to authentication gateway"
-              >
-                <span>Exit Sandbox ⎋</span>
-              </button>
             </div>
           )}
 

@@ -436,3 +436,156 @@ export function subscribeToRealtimeSync(onMatchesUpdate) {
         }
     };
 }
+
+// ── Women's Prime Minister's Cup Real-Time Production Sync ──────────────────
+let womensBroadcastChannel = null;
+if (typeof globalThis !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
+    try {
+        womensBroadcastChannel = new BroadcastChannel('futuresport_womens_channel');
+        if (typeof womensBroadcastChannel.unref === 'function') {
+            womensBroadcastChannel.unref();
+        }
+    } catch {
+        womensBroadcastChannel = null;
+    }
+}
+
+const isWomensPmcMatch = (m) => !!m && (
+    m.isWomensPmcMatch === true ||
+    String(m.tournamentId || '').toUpperCase() === 'WOMENS_PMC' ||
+    String(m.id || '').startsWith('womens-pmc')
+);
+
+let lastPushedWomensHash = '';
+let currentWomensCloudTimestamp = '';
+
+export async function pushWomensMatchesToCloud(matchesList) {
+    if (!Array.isArray(matchesList)) return { count: 0, matches: [] };
+    const womensOnly = matchesList.filter(isWomensPmcMatch);
+    if (womensOnly.length === 0) return { count: 0, matches: [] };
+
+    if (womensBroadcastChannel) {
+        try {
+            womensBroadcastChannel.postMessage({ type: 'WOMENS_PMC_MATCHES_UPDATED', matches: womensOnly, timestamp: Date.now() });
+        } catch {}
+    }
+
+    try {
+        localStorage.setItem('eduvision-womens-pmc-matches-v2', JSON.stringify(womensOnly));
+    } catch {}
+
+    try {
+        const resGet = await fetch(`${TABLE_URL}?id=eq.womens_pmc_matches&select=*`, { headers: HEADERS });
+        let finalMatches = womensOnly;
+        if (resGet.ok) {
+            const rows = await resGet.json();
+            const existing = rows?.[0]?.data?.matches;
+            if (Array.isArray(existing) && existing.length > 0) {
+                finalMatches = mergeCloudMatches(existing.filter(isWomensPmcMatch), womensOnly);
+            }
+        }
+        const hash = computeMatchesHash(finalMatches);
+        if (hash && hash === lastPushedWomensHash) {
+            return { count: finalMatches.length, matches: finalMatches };
+        }
+        const pushTs = new Date().toISOString();
+        const resPost = await fetch(TABLE_URL, {
+            method: 'POST',
+            headers: { ...HEADERS, 'Prefer': 'resolution=merge-duplicates' },
+            body: JSON.stringify({
+                id: 'womens_pmc_matches',
+                data: { matches: finalMatches, updatedAt: Date.now() },
+                updated_at: pushTs
+            })
+        });
+        if (resPost.ok) {
+            lastPushedWomensHash = hash;
+            currentWomensCloudTimestamp = pushTs;
+        }
+    } catch (err) {
+        console.warn('[RealtimeSync] Women\'s PMC cloud push warning:', err);
+    }
+
+    return { count: womensOnly.length, matches: womensOnly };
+}
+
+export function subscribeToWomensRealtimeSync(onMatchesUpdate) {
+    if (typeof window === 'undefined') return () => {};
+
+    let localHash = '';
+    let isFetching = false;
+
+    const handleBroadcast = (e) => {
+        const matches = e.data?.matches;
+        if (e.data?.type === 'WOMENS_PMC_MATCHES_UPDATED' && Array.isArray(matches)) {
+            const womensOnly = matches.filter(isWomensPmcMatch);
+            const newHash = computeMatchesHash(womensOnly);
+            if (newHash !== localHash) {
+                localHash = newHash;
+                onMatchesUpdate(womensOnly);
+            }
+        }
+    };
+    if (womensBroadcastChannel) {
+        womensBroadcastChannel.addEventListener('message', handleBroadcast);
+    }
+
+    const syncFullFromCloud = async () => {
+        if (isFetching) return;
+        isFetching = true;
+        try {
+            const res = await fetch(`${TABLE_URL}?id=eq.womens_pmc_matches&select=*`, { headers: HEADERS });
+            if (res.ok) {
+                const rows = await res.json();
+                const cloudMatches = rows?.[0]?.data?.matches;
+                if (Array.isArray(cloudMatches) && cloudMatches.length > 0) {
+                    const womensOnly = cloudMatches.filter(isWomensPmcMatch);
+                    const newHash = computeMatchesHash(womensOnly);
+                    if (newHash !== localHash) {
+                        localHash = newHash;
+                        onMatchesUpdate(womensOnly);
+                    }
+                }
+            }
+        } catch {} finally {
+            isFetching = false;
+        }
+    };
+
+    const pollTimestampCheck = async () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+        try {
+            const res = await fetch(`${TABLE_URL}?id=eq.womens_pmc_matches&select=updated_at`, { headers: HEADERS });
+            if (res.ok) {
+                const rows = await res.json();
+                const cloudTs = rows?.[0]?.updated_at || null;
+                if (cloudTs && cloudTs !== currentWomensCloudTimestamp) {
+                    currentWomensCloudTimestamp = cloudTs;
+                    await syncFullFromCloud();
+                }
+            }
+        } catch {}
+    };
+
+    syncFullFromCloud();
+    const intervalId = setInterval(pollTimestampCheck, 2500);
+
+    const handleVisibility = () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+            pollTimestampCheck();
+        }
+    };
+    if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+        clearInterval(intervalId);
+        if (womensBroadcastChannel) {
+            womensBroadcastChannel.removeEventListener('message', handleBroadcast);
+        }
+        if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', handleVisibility);
+        }
+    };
+}
