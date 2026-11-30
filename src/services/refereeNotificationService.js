@@ -11,6 +11,9 @@ export function isSandboxMatchForNotifications(match) {
     const tournament = String(match.tournament || '').toLowerCase();
     const tournamentId = String(match.tournamentId || '').toLowerCase();
     const matchId = String(match.id || '').toLowerCase();
+    if (match.isWomensPmcMatch === true || tournamentId === 'womens_pmc' || matchId.startsWith('womens-pmc')) {
+        return false;
+    }
     if (tournament.includes('champions league') || tournament.includes('ucl') ||
         tournamentId === 'ucl' || matchId.includes('ucl') || matchId.includes('sandbox')) {
         return true;

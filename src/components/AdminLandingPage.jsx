@@ -261,7 +261,7 @@ const AdminLandingPage = ({
                       }}
                     >
                       <span>🏆 Men's PM Cup</span>
-                      <span style={{ fontSize: '9.5px', opacity: 0.85, fontWeight: '700' }}>Men's Tournament</span>
+                      <span style={{ fontSize: '9.5px', opacity: 0.85, fontWeight: '700' }}>Production Vault</span>
                     </button>
                     <button
                       type="button"
@@ -275,7 +275,7 @@ const AdminLandingPage = ({
                       }}
                     >
                       <span>👑 Women's PM Cup</span>
-                      <span style={{ fontSize: '9.5px', opacity: 0.9, fontWeight: '700' }}>Women's Tournament</span>
+                      <span style={{ fontSize: '9.5px', opacity: 0.9, fontWeight: '700' }}>Production Vault</span>
                     </button>
                   </div>
                   <div style={{
@@ -285,11 +285,11 @@ const AdminLandingPage = ({
                     color: selectedTournament === 'PMC' ? '#fbbf24' : '#38bdf8',
                     display: 'flex', alignItems: 'center', gap: '6px'
                   }}>
-                    <span>{selectedTournament === 'PMC' ? '🔒' : '👑'}</span>
+                    <span>🔒</span>
                     <span>
                       {selectedTournament === 'PMC'
-                        ? "Men's Tournament Vault: Live official tournament connected to Supabase cloud database & API feeds."
-                        : "Women's Tournament: 2026 Women's PM Cup Final — Paradise Football Club vs RF PRIME WOMEN."}
+                        ? "Men's Production Vault: Live official tournament connected to Supabase cloud database & API feeds."
+                        : "Women's Production Vault: Live official Women's tournament connected to Supabase cloud database & API feeds."}
                     </span>
                   </div>
                 </div>
@@ -317,19 +317,15 @@ const AdminLandingPage = ({
                     }}
                   >
                     <option value="super_admin">
-                      {selectedTournament === 'PMC' ? "PMC Tournament Director / Super Admin" : "Women's PM Cup Administrator"}
+                      {selectedTournament === 'PMC' ? "PMC Tournament Director / Super Admin" : "Women's PMC Tournament Director / Super Admin"}
                     </option>
                     <option value="supervisor">Executive Supervisor / Observer (Read-Only)</option>
-                    {selectedTournament !== 'PMC' && <option value="league_admin">Competition Administrator</option>}
-                    {selectedTournament !== 'PMC' && <option value="school_admin">Club / School Administrator</option>}
                     <option value="coach">Coach / Team Manager</option>
                     <option value="referee">Referee (Match Whistle & Official)</option>
                     <option value="fourth_official">Fourth Official (Substitutions & Board)</option>
                     <option value="statistician">Statistician / Live Data Entry</option>
                     <option value="commentator">Broadcast Commentator (Read-Only Portal)</option>
-                    <option value="commissioner">
-                      {selectedTournament === 'PMC' ? "Match Coordinator / Match Operator" : "Women's PM Cup Match Coordinator"}
-                    </option>
+                    <option value="commissioner">Match Coordinator / Match Operator</option>
                   </select>
                 </div>
 

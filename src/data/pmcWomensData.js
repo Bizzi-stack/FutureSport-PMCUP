@@ -322,7 +322,7 @@ export const WOMENS_PMC_INITIAL_MATCHES = [
     homeScore: 0,
     awayScore: 0,
     teamSheetApproved: true,
-    isSandboxMatch: true,
+    isSandboxMatch: false,
     isWomensPmcMatch: true,
     date: '2026-11-30T22:00:00.000Z', // Mon 30 Nov · 6:00 PM AST
     time: '18:00',
