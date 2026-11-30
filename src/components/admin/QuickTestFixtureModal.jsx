@@ -339,7 +339,7 @@ export default function QuickTestFixtureModal({
 
         const newMatch = {
             id: matchId,
-            tournament: isUcl ? 'UEFA Champions League' : isPmc ? "The Prime Minister's Cup" : 'Schools League',
+            tournament: isUcl ? "The Prime Minister's Cup 2026 — Women's Tournament" : isPmc ? "The Prime Minister's Cup" : 'Schools League',
             tournamentId: isUcl ? 'UCL' : isPmc ? 'PMC' : 'NSSL',
             homeTeamId,
             awayTeamId,
@@ -468,9 +468,9 @@ export default function QuickTestFixtureModal({
                         </label>
                         <div style={{ display: 'flex', gap: '8px' }}>
                             {[
-                                { key: 'PMC', label: "🏆 Prime Minister's Cup" },
+                                { key: 'PMC', label: "🏆 Men's PM Cup" },
                                 { key: 'NSSL', label: "🏫 Schools League" },
-                                { key: 'UCL', label: "⭐ UEFA Champions League" }
+                                { key: 'UCL', label: "👑 Women's PM Cup" }
                             ].map(t => (
                                 <button
                                     key={t.key}

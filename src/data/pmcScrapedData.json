@@ -6868,30 +6868,34 @@
     {
       "id": "pmc-p-2-1",
       "teamId": 2,
-      "name": "SHAKILLE BELLE",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "name": "SHAQUILLE BELLE",
+      "jerseyNumber": 10,
+      "position": "Forward",
+      "number": 10
     },
     {
       "id": "pmc-p-2-2",
       "teamId": 2,
       "name": "SHANE CODRINGTON",
       "jerseyNumber": 15,
-      "position": "Unknown"
+      "position": "Defender",
+      "number": 15
     },
     {
       "id": "pmc-p-2-3",
       "teamId": 2,
       "name": "TRE WALROND",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 21,
+      "position": "Midfielder",
+      "number": 21
     },
     {
       "id": "pmc-p-2-4",
       "teamId": 2,
       "name": "TYRIQUE HOLDER",
       "jerseyNumber": 4,
-      "position": "Unknown"
+      "position": "Defender",
+      "number": 4
     },
     {
       "id": "pmc-p-2-5",
@@ -6904,15 +6908,17 @@
       "id": "pmc-p-2-6",
       "teamId": 2,
       "name": "DEVONTA HARTE",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 22,
+      "position": "Midfielder",
+      "number": 22
     },
     {
       "id": "pmc-p-2-7",
       "teamId": 2,
       "name": "DIARA GILKES",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 0,
+      "position": "Midfielder",
+      "number": 0
     },
     {
       "id": "pmc-p-2-8",
@@ -6925,22 +6931,25 @@
       "id": "pmc-p-2-9",
       "teamId": 2,
       "name": "JAMAR BREWSTER",
-      "jerseyNumber": 0,
-      "position": "Unknown"
+      "jerseyNumber": 1,
+      "position": "Goalkeeper",
+      "number": 1
     },
     {
       "id": "pmc-p-2-10",
       "teamId": 2,
       "name": "ROSHON GITTENS",
       "jerseyNumber": 16,
-      "position": "Unknown"
+      "position": "Midfielder",
+      "number": 16
     },
     {
       "id": "pmc-p-2-11",
       "teamId": 2,
       "name": "DARIAN KING",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 9,
+      "position": "Midfielder",
+      "number": 9
     },
     {
       "id": "pmc-p-2-12",
@@ -6952,30 +6961,34 @@
     {
       "id": "pmc-p-2-13",
       "teamId": 2,
-      "name": "TYRESE KING (A)",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "name": "TYRESE KING",
+      "jerseyNumber": 19,
+      "position": "Midfielder",
+      "number": 19
     },
     {
       "id": "pmc-p-2-14",
       "teamId": 2,
       "name": "MARCO ST HILL",
       "jerseyNumber": 7,
-      "position": "Unknown"
+      "position": "Midfielder",
+      "number": 7
     },
     {
       "id": "pmc-p-2-15",
       "teamId": 2,
       "name": "ROSEAN BRATHWAITE",
       "jerseyNumber": 8,
-      "position": "Unknown"
+      "position": "Midfielder",
+      "number": 8
     },
     {
       "id": "pmc-p-2-16",
       "teamId": 2,
       "name": "RICKNEKO MARSHALL",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 6,
+      "position": "Midfielder",
+      "number": 6
     },
     {
       "id": "pmc-p-2-17",
@@ -6989,7 +7002,8 @@
       "teamId": 2,
       "name": "CHRISHON CLARKE",
       "jerseyNumber": 13,
-      "position": "Unknown"
+      "position": "Midfielder",
+      "number": 13
     },
     {
       "id": "pmc-p-2-19",
@@ -7002,22 +7016,25 @@
       "id": "pmc-p-2-20",
       "teamId": 2,
       "name": "RAMON BROOKS",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 23,
+      "position": "Defender",
+      "number": 23
     },
     {
       "id": "pmc-p-2-21",
       "teamId": 2,
-      "name": "KHALIL VANDERPOOL-NURSE",
+      "name": "KHALIL VANDERPOOL - NURSE",
       "jerseyNumber": 14,
-      "position": "Unknown"
+      "position": "Forward",
+      "number": 14
     },
     {
       "id": "pmc-p-2-22",
       "teamId": 2,
       "name": "NATHAN SEALY",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 2,
+      "position": "Defender",
+      "number": 2
     },
     {
       "id": "pmc-p-2-23",
@@ -7037,8 +7054,9 @@
       "id": "pmc-p-2-25",
       "teamId": 2,
       "name": "ETHAN SQUIRES",
-      "jerseyNumber": null,
-      "position": "Unknown"
+      "jerseyNumber": 11,
+      "position": "Forward",
+      "number": 11
     },
     {
       "id": "pmc-p-22-1",

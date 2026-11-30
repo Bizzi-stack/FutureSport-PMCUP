@@ -188,3 +188,136 @@ test('QuickTestFixtureModal fixture builder generates valid Halftime and Realtim
     assert.equal(liveFixture.liveState.elapsedOffset, 1680);
 });
 
+test("Men's Final fixture and Women's PM Cup tournament data are properly configured", async () => {
+    const initialPath = path.resolve(__dirname, '../src/data/pmcInitialMatches.json');
+    const backupPath = path.resolve(__dirname, '../src/data/pmc_matches_backup_current.json');
+
+    const initialMatches = JSON.parse(fs.readFileSync(initialPath, 'utf8'));
+    const backupJson = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    const backupMatches = Array.isArray(backupJson) ? backupJson : (backupJson?.data?.matches || []);
+
+    const mensFinalInit = initialMatches.find(m => m.id === 'pmc-fixture-49');
+    const mensFinalBack = backupMatches.find(m => m.id === 'pmc-fixture-49');
+    assert.ok(mensFinalInit, "Men's Final fixture must exist in pmcInitialMatches.json");
+    assert.ok(mensFinalBack, "Men's Final fixture must exist in pmc_matches_backup_current.json");
+    assert.equal(mensFinalInit.homeTeam, 'WEYMOUTH WALES FC');
+    assert.equal(mensFinalInit.awayTeam, 'ELLERTON FC');
+    assert.equal(mensFinalInit.venue, 'Kensington Oval');
+    assert.equal(mensFinalInit.round, 'Final');
+
+    const { WOMENS_PMC_CLUBS, WOMENS_PMC_PLAYERS, WOMENS_PMC_INITIAL_MATCHES } = await import('../src/data/pmcWomensData.js');
+    const { isPmcMatch } = await import('../src/utils/matchEngine.js');
+
+    assert.equal(WOMENS_PMC_CLUBS.length, 2, "Women's PM Cup must have 2 Finalist clubs");
+    assert.equal(WOMENS_PMC_PLAYERS.length, 48, "Women's PM Cup must have 48 players (24 per side)");
+    assert.equal(WOMENS_PMC_INITIAL_MATCHES.length, 1, "Women's PM Cup must have exactly 1 fixture (the Final)");
+    assert.equal(WOMENS_PMC_INITIAL_MATCHES[0].homeTeam, 'Paradise Football Club');
+    assert.equal(WOMENS_PMC_INITIAL_MATCHES[0].awayTeam, 'RF PRIME WOMEN');
+    assert.equal(WOMENS_PMC_INITIAL_MATCHES[0].round, 'Final');
+    assert.equal(WOMENS_PMC_INITIAL_MATCHES[0].venue, 'Kensington Oval');
+    assert.equal(isPmcMatch(WOMENS_PMC_INITIAL_MATCHES[0]), false, "Women's PM Cup match must stay isolated from Men's PMC cloud");
+});
+
+test('Extra Time and Penalty Shootout stats, scoring, and undo integrity', async () => {
+    const { recordMatchShotState, recalculateMatchScores, undoMatchEventState } = await import('../src/utils/matchEngine.js');
+
+    let stats = {};
+    let timeline = [];
+
+    // 1. Goal in Extra Time 1st Half (ET1, minute 93 -> elapsed 5520)
+    const etGoal = recordMatchShotState({
+        playerStats: stats,
+        timeline,
+        shotDetails: { result: 'goal', x: 25, y: 35, goalType: 'foot' },
+        shooterId: 'p-home-9',
+        shooterName: 'Home Striker',
+        isHome: true,
+        homeTeamId: 'h-team',
+        awayTeamId: 'a-team',
+        elapsed: 5520,
+        period: 'ET1',
+        now: 1000,
+        seq: 1,
+        actionToken: 'et-goal-1'
+    });
+    assert.equal(etGoal.rejected, false);
+    stats = etGoal.playerStats;
+    timeline = etGoal.timeline;
+
+    // Extra time goal MUST count toward regular match score and player stats
+    assert.equal(stats['p-home-9'].Goals, 1);
+    assert.equal(stats['p-home-9'].Shots, 1);
+    let scores = recalculateMatchScores({ homePlayers: ['p-home-9'], awayPlayers: ['p-away-9', 'p-away-1'] }, stats, timeline);
+    assert.equal(scores.homeScore, 1);
+    assert.equal(scores.awayScore, 0);
+    assert.equal(scores.homePenaltiesScore, 0);
+
+    // 2. Penalty Shootout kick scored by Home (period: 'PEN')
+    const penHomeGoal = recordMatchShotState({
+        playerStats: stats,
+        timeline,
+        shotDetails: { result: 'goal', x: 78, y: 30, goalType: 'penalty', isShootout: true },
+        shooterId: 'p-home-9',
+        shooterName: 'Home Striker',
+        isHome: true,
+        homeTeamId: 'h-team',
+        awayTeamId: 'a-team',
+        elapsed: 7200,
+        period: 'PEN',
+        now: 2000,
+        seq: 2,
+        actionToken: 'pen-home-1'
+    });
+    assert.equal(penHomeGoal.isShootout, true);
+    assert.equal(penHomeGoal.newEvent.x, 78);
+    assert.equal(penHomeGoal.newEvent.y, 30);
+    stats = penHomeGoal.playerStats;
+    timeline = penHomeGoal.timeline;
+
+    // Shootout goal MUST NOT inflate regular player Goals or regular match score
+    assert.equal(stats['p-home-9'].Goals, 1, 'Shootout penalty must not increment regular Goals');
+    assert.equal(stats['p-home-9'].Shots, 1, 'Shootout penalty must not increment regular Shots');
+
+    // 3. Penalty Shootout kick saved by Home GK (period: 'PEN')
+    const penAwaySaved = recordMatchShotState({
+        playerStats: stats,
+        timeline,
+        shotDetails: { result: 'saved', x: 22, y: 78, goalType: 'penalty', isShootout: true },
+        shooterId: 'p-away-9',
+        shooterName: 'Away Striker',
+        isHome: false,
+        homeTeamId: 'h-team',
+        awayTeamId: 'a-team',
+        oppGkId: 'p-home-1',
+        oppGkName: 'Home GK',
+        oppPlayersList: ['p-home-1', 'p-home-9'],
+        elapsed: 7200,
+        period: 'PEN',
+        now: 3000,
+        seq: 3,
+        actionToken: 'pen-away-1'
+    });
+    stats = penAwaySaved.playerStats;
+    timeline = penAwaySaved.timeline;
+
+    scores = recalculateMatchScores({ homePlayers: ['p-home-1', 'p-home-9'], awayPlayers: ['p-away-9'] }, stats, timeline);
+    assert.equal(scores.homeScore, 1, 'Regular match score stays 1-0');
+    assert.equal(scores.awayScore, 0);
+    assert.equal(scores.homePenaltiesScore, 1, 'Shootout score is 1-0');
+    assert.equal(scores.awayPenaltiesScore, 0);
+
+    // 4. Undo shootout kick leaves regular stats intact
+    const undone = undoMatchEventState({
+        playerStats: stats,
+        timeline,
+        tombstoneEventIds: [],
+        eventId: penHomeGoal.newEvent.id,
+        now: 4000,
+        seq: 4
+    });
+    assert.equal(undone.playerStats['p-home-9'].Goals, 1, 'Undoing shootout kick preserves ET regular goal');
+    const afterUndoScores = recalculateMatchScores({ homePlayers: ['p-home-1', 'p-home-9'], awayPlayers: ['p-away-9'] }, undone.playerStats, undone.timeline);
+    assert.equal(afterUndoScores.homePenaltiesScore, 0);
+    assert.equal(afterUndoScores.homeScore, 1);
+});
+

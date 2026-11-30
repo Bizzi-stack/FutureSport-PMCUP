@@ -10,7 +10,14 @@ import SettingsPanel, { useSettings } from './components/SettingsPanel';
 import StudentProfileDrawer from './components/StudentProfileDrawer';
 import { ALL_STUDENTS, YEARS, TERMS, SUBJECTS as DEFAULT_SUBJECTS, TEAMS, SCHOOLS, getTeamStudents } from './data/mockData';
 import { PMC_SCHOOLS, PMC_TEAMS, PMC_STUDENTS, PMC_MATCHES, PMC_YEARS } from './utils/pmcDataLoader';
-import { UCL_CLUBS, UCL_TEAMS, UCL_PLAYERS, UCL_INITIAL_MATCHES, UCL_YEARS, ensureUclPlayerIdentities } from './data/uclData';
+import {
+  WOMENS_PMC_CLUBS,
+  WOMENS_PMC_TEAMS,
+  WOMENS_PMC_PLAYERS,
+  WOMENS_PMC_INITIAL_MATCHES,
+  WOMENS_PMC_YEARS,
+  ensureWomensPmcPlayerIdentities
+} from './data/pmcWomensData';
 import { pushMatchesToCloud, broadcastSandboxMatches, subscribeToRealtimeSync, subscribeToSandboxSync, mergeCloudMatches } from './utils/realtimeSync';
 import { applyMatchContributions, cleanStudentsForSave, loadAndMergeStudents, migrateTermsToMatchdays, isPmcMatch, isPmcTournament } from './utils/matchEngine';
 import { exportClassReport } from './utils/exportReport';
@@ -464,7 +471,9 @@ function App() {
       localStorage.removeItem('eduvision-pmc-matches-v8');
       localStorage.removeItem('eduvision-pmc-matches-v9');
       localStorage.removeItem('eduvision-pmc-matches-v10');
-      const saved = localStorage.getItem('eduvision-pmc-matches-v11');
+      localStorage.removeItem('eduvision-pmc-matches-v11');
+      localStorage.removeItem('eduvision-pmc-matches-v12');
+      const saved = localStorage.getItem('eduvision-pmc-matches-v13');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -490,45 +499,48 @@ function App() {
 
   const [uclMatches, setUclMatches] = useState(() => {
     try {
-      const saved = localStorage.getItem('eduvision-ucl-matches');
+      localStorage.removeItem('eduvision-ucl-matches');
+      localStorage.removeItem('eduvision-womens-pmc-matches-v1');
+      const saved = localStorage.getItem('eduvision-womens-pmc-matches-v2');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return sanitizeMatchState(parsed);
       }
     } catch (err) {
-      console.error('Error loading UCL matches:', err);
+      console.error("Error loading Women's PM Cup matches:", err);
     }
-    return sanitizeMatchState(UCL_INITIAL_MATCHES);
+    return sanitizeMatchState(WOMENS_PMC_INITIAL_MATCHES);
   });
 
   const [uclPlayers, setUclPlayers] = useState(() => {
     try {
-      const saved = localStorage.getItem('eduvision-ucl-players');
+      localStorage.removeItem('eduvision-ucl-players');
+      const saved = localStorage.getItem('eduvision-womens-pmc-players-v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return ensureUclPlayerIdentities(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) return ensureWomensPmcPlayerIdentities(parsed);
       }
     } catch (err) {
-      console.error('Error loading UCL players:', err);
+      console.error("Error loading Women's PM Cup players:", err);
     }
-    return ensureUclPlayerIdentities(UCL_PLAYERS);
+    return ensureWomensPmcPlayerIdentities(WOMENS_PMC_PLAYERS);
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('eduvision-ucl-matches', JSON.stringify(uclMatches));
+      localStorage.setItem('eduvision-womens-pmc-matches-v2', JSON.stringify(uclMatches));
     } catch {}
   }, [uclMatches]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('eduvision-ucl-players', JSON.stringify(uclPlayers));
+      localStorage.setItem('eduvision-womens-pmc-players-v1', JSON.stringify(uclPlayers));
     } catch {}
   }, [uclPlayers]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('eduvision-pmc-matches-v11', JSON.stringify(pmcMatches));
+      localStorage.setItem('eduvision-pmc-matches-v13', JSON.stringify(pmcMatches));
     } catch { /* ignored */ }
   }, [pmcMatches]);
 
@@ -656,17 +668,20 @@ function App() {
       localStorage.removeItem('eduvision-pmc-matches-v8');
       localStorage.removeItem('eduvision-pmc-matches-v9');
       localStorage.removeItem('eduvision-pmc-matches-v10');
-      localStorage.setItem('eduvision-pmc-matches-v11', JSON.stringify(sanitized));
+      localStorage.removeItem('eduvision-pmc-matches-v11');
+      localStorage.removeItem('eduvision-pmc-matches-v12');
+      localStorage.setItem('eduvision-pmc-matches-v13', JSON.stringify(sanitized));
       pushMatchesToCloud(sanitized);
     } catch {}
   };
 
   const handleResetSandboxMatches = () => {
-    const sanitized = sanitizeMatchState(UCL_INITIAL_MATCHES);
+    const sanitized = sanitizeMatchState(WOMENS_PMC_INITIAL_MATCHES);
     setUclMatches(sanitized);
     setMatches(sanitized);
     try {
-      localStorage.setItem('eduvision-ucl-matches', JSON.stringify(sanitized));
+      localStorage.removeItem('eduvision-womens-pmc-matches-v1');
+      localStorage.setItem('eduvision-womens-pmc-matches-v2', JSON.stringify(sanitized));
       localStorage.setItem('eduvision-matches', JSON.stringify(sanitized));
       broadcastSandboxMatches(sanitized);
     } catch {}
@@ -676,7 +691,7 @@ function App() {
     setUclMatches([]);
     setMatches([]);
     try {
-      localStorage.setItem('eduvision-ucl-matches', JSON.stringify([]));
+      localStorage.setItem('eduvision-womens-pmc-matches-v1', JSON.stringify([]));
       localStorage.setItem('eduvision-matches', JSON.stringify([]));
       broadcastSandboxMatches([]);
     } catch {}
@@ -684,12 +699,12 @@ function App() {
 
   // Derive active tournament datasets
   const isPmcSelected = selectedTournament === 'PMC';
-  const displaySchools = useMemo(() => isPmcSelected ? PMC_SCHOOLS : UCL_CLUBS, [isPmcSelected]);
-  const displayTeams = useMemo(() => isPmcSelected ? PMC_TEAMS : UCL_TEAMS, [isPmcSelected]);
+  const displaySchools = useMemo(() => isPmcSelected ? PMC_SCHOOLS : WOMENS_PMC_CLUBS, [isPmcSelected]);
+  const displayTeams = useMemo(() => isPmcSelected ? PMC_TEAMS : WOMENS_PMC_TEAMS, [isPmcSelected]);
   const displayStudents = useMemo(() => isPmcSelected ? pmcStudents : uclPlayers, [isPmcSelected, pmcStudents, uclPlayers]);
   const combinedAllPlayers = useMemo(() => [...pmcStudents, ...uclPlayers, ...allStudents], [pmcStudents, uclPlayers, allStudents]);
   const displayMatches = useMemo(() => isPmcSelected ? pmcMatches : uclMatches, [isPmcSelected, pmcMatches, uclMatches]);
-  const displayYears = useMemo(() => isPmcSelected ? PMC_YEARS : UCL_YEARS, [isPmcSelected]);
+  const displayYears = useMemo(() => isPmcSelected ? PMC_YEARS : WOMENS_PMC_YEARS, [isPmcSelected]);
 
   // Auto-switch active school, classroom, and year when changing tournament mode
   useEffect(() => {
@@ -978,13 +993,13 @@ function App() {
         setPmcStudents(prev => applyMatchContributions(prev, updatedMatch));
       }
     } else {
-      // UEFA Champions League Testing Sandbox Update (Zero Cloud Overhead)
+      // Women's PM Cup Tournament Update (Isolated from Men's PMC Cloud)
       const prevMatch = (uclMatches || []).find(m => m.id === updatedMatch.id);
       const wasBothReady = !!prevMatch?.homeSquadSelection && !!prevMatch?.awaySquadSelection;
       const isNowBothReady = !!updatedMatch?.homeSquadSelection && !!updatedMatch?.awaySquadSelection;
 
       if (!wasBothReady && isNowBothReady) {
-        const schoolsList = displaySchools || UCL_CLUBS || [];
+        const schoolsList = displaySchools || WOMENS_PMC_CLUBS || [];
         const homeSc = schoolsList.find(s => s.id === updatedMatch.homeTeamId || s.rawId === updatedMatch.homeTeamId);
         const awaySc = schoolsList.find(s => s.id === updatedMatch.awayTeamId || s.rawId === updatedMatch.awayTeamId);
         const homeName = homeSc?.name || updatedMatch.homeTeam || 'Home Team';
@@ -1020,8 +1035,8 @@ function App() {
       pmcSchools={PMC_SCHOOLS}
       nsslTeams={TEAMS}
       nsslSchools={SCHOOLS}
-      uclTeams={UCL_TEAMS}
-      uclSchools={UCL_CLUBS}
+      uclTeams={WOMENS_PMC_TEAMS}
+      uclSchools={WOMENS_PMC_CLUBS}
       selectedTournament={selectedTournament}
       setSelectedTournament={setSelectedTournament}
       onLogin={(role, coachTeamId, officialProfile, deepLinkedMatchId) => {
@@ -1130,15 +1145,15 @@ function App() {
               <span style={{
                 fontSize: '13px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px',
                 color: '#38bdf8'
-              }} title="UEFA Champions League Testing Sandbox: 100% firewalled from PMC production database">
-                <span>⭐</span>
-                <span>UEFA Champions League · TESTING SANDBOX</span>
+              }} title="The Prime Minister's Cup 2026 — Women's Tournament">
+                <span>👑</span>
+                <span>Prime Minister's Cup · WOMEN'S TOURNAMENT</span>
               </span>
               <span style={{
                 fontSize: '10px', fontWeight: '800', padding: '2px 8px', borderRadius: '6px',
                 background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185', border: '1px solid rgba(244, 63, 94, 0.35)'
               }}>
-                🔒 Firewalled Local
+                🏆 Women's Final
               </span>
 
               {/* Sandbox Quick Actions */}
@@ -1153,14 +1168,14 @@ function App() {
                       border: '1px solid rgba(56, 189, 248, 0.5)', cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: '4px'
                     }}
-                    title="Create a quick UCL test fixture"
+                    title="Create a quick Women's PM Cup test fixture"
                   >
-                    <span>+</span> Add UCL Match
+                    <span>+</span> Add Match
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm("Reset UCL sandbox fixtures back to default UCL test schedule?")) {
+                      if (window.confirm("Reset Women's PM Cup fixtures back to the Women's Final?")) {
                         handleResetSandboxMatches();
                       }
                     }}
@@ -1169,9 +1184,9 @@ function App() {
                       background: 'rgba(255,255,255,0.08)', color: 'var(--text-secondary)',
                       border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer'
                     }}
-                    title="Reset UCL sandbox fixtures to default test schedule"
+                    title="Reset Women's PM Cup to the Final fixture"
                   >
-                    ↻ Reset UCL
+                    ↻ Reset Final
                   </button>
                 </div>
               )}
@@ -1180,7 +1195,7 @@ function App() {
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm("Exit UEFA Champions League Sandbox and return to login?")) {
+                  if (window.confirm("Exit Women's PM Cup and return to login?")) {
                     setIsAuthenticated(false);
                     sessionStorage.clear();
                   }

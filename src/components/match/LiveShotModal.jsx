@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
 import CustomSelect from '../CustomSelect';
 
-export default function LiveShotModal({ player, teammates, defaultOutcome, defaultGoalType, onSave, onClose }) {
+export default function LiveShotModal({ player, teammates, defaultOutcome, defaultGoalType, isShootout = false, onSave, onClose }) {
     const [result, setResult] = useState(defaultOutcome || 'goal'); // 'goal' | 'saved'
     const [coords, setCoords] = useState(null); // { x, y }
-    const [goalType, setGoalType] = useState(defaultGoalType || 'foot'); // 'foot' | 'header' | 'freekick' | 'penalty' | 'own-goal'
+    const [goalType, setGoalType] = useState(isShootout ? 'penalty' : (defaultGoalType || 'foot')); // 'foot' | 'header' | 'freekick' | 'penalty' | 'own-goal'
     const [assistPlayerId, setAssistPlayerId] = useState(''); // player ID
     const goalRef = useRef(null);
     const actionTokenRef = useRef(`modal-shot-${player?.id || 'p'}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
@@ -71,8 +71,9 @@ export default function LiveShotModal({ player, teammates, defaultOutcome, defau
             result,
             x: coords.x,
             y: coords.y,
-            goalType: goalType,
-            assistPlayerId: result === 'goal' && goalType !== 'own-goal' && assistPlayerId ? parsedAssist : null,
+            goalType: isShootout ? 'penalty' : goalType,
+            isShootout,
+            assistPlayerId: (!isShootout && result === 'goal' && goalType !== 'own-goal' && assistPlayerId) ? parsedAssist : null,
             actionToken: actionTokenRef.current
         });
     };
@@ -114,11 +115,12 @@ export default function LiveShotModal({ player, teammates, defaultOutcome, defau
                 {/* Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                        <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.4px', background: 'linear-gradient(135deg, #a5b4fc, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                            Log Match Shot
+                        <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.4px', background: isShootout ? 'linear-gradient(135deg, #fbbf24, #f59e0b)' : 'linear-gradient(135deg, #a5b4fc, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                            {isShootout ? '🎯 Log Penalty Shootout Kick' : 'Log Match Shot'}
                         </h2>
                         <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
-                            Registering shot details for <strong style={{ color: 'var(--text-primary)' }}>{player?.name}</strong>
+                            {isShootout ? 'Click exact goalmouth placement for penalty taker ' : 'Registering shot details for '}
+                            <strong style={{ color: 'var(--text-primary)' }}>{player?.name}</strong>
                         </p>
                     </div>
                     <button 
@@ -214,7 +216,8 @@ export default function LiveShotModal({ player, teammates, defaultOutcome, defau
                         </div>
                     </div>
 
-                    {/* Shot Technique / Type Selector */}
+                    {/* Shot Technique / Type Selector (hidden in Penalty Shootout mode) */}
+                    {!isShootout && (
                     <div>
                         <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
                             2. Shot Technique / Type
@@ -244,9 +247,10 @@ export default function LiveShotModal({ player, teammates, defaultOutcome, defau
                             })}
                         </div>
                     </div>
+                    )}
 
-                    {/* Assist player selection (Only for goals) */}
-                    {result === 'goal' && (
+                    {/* Assist player selection (Only for non-shootout goals) */}
+                    {!isShootout && result === 'goal' && (
                         <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', padding: '14px', borderRadius: '12px' }}>
                             <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>
                                 {goalType === 'own-goal' ? 'Assisted By' : 'Assist (Teammate)'}

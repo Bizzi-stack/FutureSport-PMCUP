@@ -358,7 +358,7 @@ export default function LiveMatch({
     // Sync React state if incoming clockState updates from remote
     useEffect(() => {
         const incClockTime = clockState.clockUpdatedAt || clockState.updatedAt || 0;
-        const isTerminated = clockState.period === 'HT' || clockState.period === 'FT' || matchData.status === 'completed' || matchData.status === 'refereed' || matchData.status === 'approved' || matchData.isFinished === true;
+        const isTerminated = clockState.period === 'HT' || clockState.period === 'ET_HT' || clockState.period === 'PEN' || clockState.period === 'FT' || matchData.status === 'completed' || matchData.status === 'refereed' || matchData.status === 'approved' || matchData.isFinished === true;
 
         if (isTerminated) {
             setIsPaused(true);
@@ -527,6 +527,8 @@ export default function LiveMatch({
                 ...matchDataRef.current,
                 homeScore,
                 awayScore,
+                homePenaltiesScore,
+                awayPenaltiesScore,
                 timeline,
                 playerStats,
                 possession: currentPoss,
@@ -581,6 +583,8 @@ export default function LiveMatch({
                 ...matchDataRef.current,
                 homeScore,
                 awayScore,
+                homePenaltiesScore,
+                awayPenaltiesScore,
                 timeline,
                 playerStats,
                 possession: currentPoss,
@@ -636,6 +640,8 @@ export default function LiveMatch({
                 ...matchDataRef.current,
                 homeScore,
                 awayScore,
+                homePenaltiesScore,
+                awayPenaltiesScore,
                 timeline,
                 playerStats,
                 possession: currentPoss,
@@ -647,10 +653,75 @@ export default function LiveMatch({
         }
     };
 
+    const transitionPeriod = (nextPeriod, nextOffsetSecs, shouldRun) => {
+        if (captureRole === 'readonly') return;
+        const now = Date.now();
+        lastClockUpdatedAtRef.current = now;
+        lastAppliedClockTimeRef.current = now;
+        localUpdatedAtRef.current = now;
+        if (nextOffsetSecs !== null && nextOffsetSecs !== undefined) {
+            offsetRef.current = nextOffsetSecs;
+            setElapsed(nextOffsetSecs);
+        }
+        startTimeRef.current = now;
+        setIsPaused(!shouldRun);
+        setPeriod(nextPeriod);
+
+        if (onUpdateMatch) {
+            const currentPoss = livePossession || matchDataRef.current?.possession || matchDataRef.current?.liveState?.possession || { homePct: 50, awayPct: 50 };
+            const nextVersion = (matchDataRef.current?.version || 0) + 1;
+            const effectiveOffset = nextOffsetSecs !== null && nextOffsetSecs !== undefined ? nextOffsetSecs : offsetRef.current;
+            const updatedLiveState = {
+                ...(matchDataRef.current?.liveState || {}),
+                isRunning: shouldRun,
+                period: nextPeriod,
+                elapsedOffset: effectiveOffset,
+                startTime: now,
+                clockUpdatedAt: now,
+                updatedAt: now,
+                playerStats,
+                timeline,
+                possession: currentPoss,
+                version: nextVersion
+            };
+            const updatedRefereeState = {
+                ...(matchDataRef.current?.refereeLiveState || {}),
+                isRunning: shouldRun,
+                period: nextPeriod,
+                elapsedOffset: effectiveOffset,
+                startTime: now,
+                clockUpdatedAt: now,
+                updatedAt: now,
+                playerStats,
+                timeline,
+                version: nextVersion
+            };
+            onUpdateMatch({
+                ...matchDataRef.current,
+                homeScore,
+                awayScore,
+                homePenaltiesScore,
+                awayPenaltiesScore,
+                timeline,
+                playerStats,
+                possession: currentPoss,
+                updatedAt: now,
+                version: nextVersion,
+                liveState: updatedLiveState,
+                refereeLiveState: updatedRefereeState
+            });
+        }
+    };
+
+    const handleStartExtraTime = () => transitionPeriod('ET1', 90 * 60, true);
+    const handleEndEtFirstHalf = () => transitionPeriod('ET_HT', 105 * 60, false);
+    const handleStartEtSecondHalf = () => transitionPeriod('ET2', 105 * 60, true);
+    const handleStartPenalties = () => transitionPeriod('PEN', null, false);
+
     /* timer */
     useEffect(() => {
         let iv = null;
-        const isTerminated = period === 'HT' || period === 'FT' || matchData?.status === 'completed' || matchData?.status === 'refereed' || matchData?.status === 'approved' || matchData?.isFinished === true;
+        const isTerminated = period === 'HT' || period === 'ET_HT' || period === 'PEN' || period === 'FT' || matchData?.status === 'completed' || matchData?.status === 'refereed' || matchData?.status === 'approved' || matchData?.isFinished === true;
         if (!isPaused && !isTerminated) {
             iv = setInterval(() => {
                 setElapsed(offsetRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000));
@@ -695,7 +766,7 @@ export default function LiveMatch({
     const away = useMemo(() => resolveTeamMeta(awayTeamId, matchData.awayTeam), [resolveTeamMeta, awayTeamId, matchData.awayTeam]);
 
     /* derived scores */
-    const { homeScore, awayScore } = useMemo(() => {
+    const { homeScore, awayScore, homePenaltiesScore, awayPenaltiesScore } = useMemo(() => {
         return recalculateMatchScores(
             { ...matchData, homePlayers, awayPlayers, tombstoneEventIds },
             playerStats,
@@ -712,7 +783,7 @@ export default function LiveMatch({
 
             const currentPoss = livePossession || matchDataRef.current?.possession || matchDataRef.current?.liveState?.possession || { homePct: 50, awayPct: 50 };
 
-            const isTerminated = period === 'HT' || period === 'FT' || matchDataRef.current?.status === 'completed' || matchDataRef.current?.status === 'refereed' || matchDataRef.current?.status === 'approved' || matchDataRef.current?.isFinished === true;
+            const isTerminated = period === 'HT' || period === 'ET_HT' || period === 'PEN' || period === 'FT' || matchDataRef.current?.status === 'completed' || matchDataRef.current?.status === 'refereed' || matchDataRef.current?.status === 'approved' || matchDataRef.current?.isFinished === true;
             const effectiveRunning = isTerminated ? false : !isPaused;
             const effectiveClockUpdatedAt = lastClockUpdatedAtRef.current || clockState.clockUpdatedAt || currentUpdatedAt;
 
@@ -812,6 +883,8 @@ export default function LiveMatch({
                 ...matchDataRef.current,
                 homeScore,
                 awayScore,
+                homePenaltiesScore,
+                awayPenaltiesScore,
                 timeline,
                 playerStats,
                 possession: currentPoss,
@@ -859,11 +932,12 @@ export default function LiveMatch({
             if (actionKey === 'shotBlocked') defaultOutcome = 'blocked';
             if (actionKey === 'shotMissed') defaultOutcome = 'miss';
 
-            // Open LiveShotModal to place shot on goalmouth map
+            // Open LiveShotModal to place shot on goalmouth map (auto-switches to Penalty Shootout mode when period === 'PEN')
             setShotModalData({
                 player: { id: effectivePlayerId, name },
                 defaultOutcome: defaultOutcome,
-                defaultGoalType: defaultGoalType,
+                defaultGoalType: period === 'PEN' ? 'penalty' : defaultGoalType,
+                isShootout: period === 'PEN',
                 teammates
             });
         } else {
@@ -1219,6 +1293,8 @@ export default function LiveMatch({
                 matchday: targetMatchday,
                 homeScore,
                 awayScore,
+                homePenaltiesScore,
+                awayPenaltiesScore,
                 playerStats,
                 timeline,
                 possession: effectivePossession,
@@ -1277,6 +1353,7 @@ export default function LiveMatch({
 
     /* Format timeline timer */
     const formatEventTime = (secs, eventPeriod) => {
+        if (eventPeriod === 'PEN') return 'PEN';
         const mins = Math.floor(secs / 60);
         const p = eventPeriod || (mins < 45 ? '1H' : '2H');
         
@@ -1286,6 +1363,18 @@ export default function LiveMatch({
                 return `45+${extra}'`;
             }
             return `${mins + 1}'`;
+        } else if (p === 'ET1') {
+            const displayMins = mins + 1;
+            if (displayMins > 105) {
+                return `105+${displayMins - 105}'`;
+            }
+            return `${displayMins}'`;
+        } else if (p === 'ET2') {
+            const displayMins = mins + 1;
+            if (displayMins > 120) {
+                return `120+${displayMins - 120}'`;
+            }
+            return `${displayMins}'`;
         } else {
             const displayMins = mins + 1;
             if (displayMins > 90) {
@@ -1586,25 +1675,39 @@ export default function LiveMatch({
                             <span style={styles.scoreDivider}>–</span>
                             <span style={styles.scoreNum}>{awayScore}</span>
                         </div>
+                        {(period === 'PEN' || homePenaltiesScore > 0 || awayPenaltiesScore > 0) && (
+                            <div style={{
+                                fontSize: '12px', fontWeight: '800', color: '#fbbf24',
+                                background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.35)',
+                                padding: '2px 10px', borderRadius: '999px', marginBottom: '4px'
+                            }}>
+                                PEN: {homePenaltiesScore} – {awayPenaltiesScore}
+                            </div>
+                        )}
                         <div style={styles.timer}>
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '20px', background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.08)' }}>
                                 <span style={{
                                     ...styles.liveDot,
                                     width: '10px',
                                     height: '10px',
-                                    background: isPaused ? 'var(--text-muted)' : 'var(--success)',
-                                    animation: isPaused ? 'none' : 'pulse 1.5s infinite'
+                                    background: period === 'PEN' ? '#fbbf24' : (isPaused ? 'var(--text-muted)' : 'var(--success)'),
+                                    animation: (isPaused || period === 'PEN') ? 'none' : 'pulse 1.5s infinite'
                                 }} />
                                 <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)', letterSpacing: '0.03em' }}>
-                                    {period === 'HT' ? 'Half-Time' : (
+                                    {period === 'HT' ? 'Half-Time' : period === 'ET_HT' ? 'ET Half-Time' : period === 'PEN' ? 'Penalty Shootout' : (
                                         <>
                                             {period === '1H' && elapsed > 2700 ? (
                                                 `45:00 +${pad(Math.floor((elapsed - 2700) / 60))}:${pad((elapsed - 2700) % 60)}`
                                             ) : period === '2H' && elapsed > 5400 ? (
                                                 `90:00 +${pad(Math.floor((elapsed - 5400) / 60))}:${pad((elapsed - 5400) % 60)}`
+                                            ) : period === 'ET1' && elapsed > 6300 ? (
+                                                `105:00 +${pad(Math.floor((elapsed - 6300) / 60))}:${pad((elapsed - 6300) % 60)}`
+                                            ) : period === 'ET2' && elapsed > 7200 ? (
+                                                `120:00 +${pad(Math.floor((elapsed - 7200) / 60))}:${pad((elapsed - 7200) % 60)}`
                                             ) : (
                                                 `${pad(Math.floor(elapsed / 60))}:${pad(elapsed % 60)}`
                                             )}
+                                            {(period === 'ET1' || period === 'ET2') && ` (${period})`}
                                         </>
                                     )}
                                 </span>
@@ -1612,7 +1715,7 @@ export default function LiveMatch({
                             
                             {captureRole !== 'readonly' ? (
                                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', marginTop: '6px' }}>
-                                    {period !== 'HT' && (
+                                    {!['HT', 'ET_HT', 'PEN'].includes(period) && (
                                         <button
                                             type="button"
                                             onClick={handleTogglePause}
@@ -1705,6 +1808,122 @@ export default function LiveMatch({
                                         </button>
                                     )}
 
+                                    {period === '2H' && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={handleStartExtraTime}
+                                                style={{
+                                                    background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                                                    border: '1.5px solid rgba(96, 165, 250, 0.6)',
+                                                    borderRadius: '10px',
+                                                    padding: '9px 16px',
+                                                    color: '#ffffff',
+                                                    fontSize: '13px',
+                                                    fontWeight: '800',
+                                                    cursor: 'pointer',
+                                                    fontFamily: 'inherit',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
+                                                }}
+                                            >
+                                                ⚡ Start Extra Time
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleStartPenalties}
+                                                style={{
+                                                    background: 'rgba(245, 158, 11, 0.18)',
+                                                    border: '1.5px solid rgba(245, 158, 11, 0.5)',
+                                                    borderRadius: '10px',
+                                                    padding: '9px 16px',
+                                                    color: '#fbbf24',
+                                                    fontSize: '13px',
+                                                    fontWeight: '800',
+                                                    cursor: 'pointer',
+                                                    fontFamily: 'inherit',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px'
+                                                }}
+                                            >
+                                                🎯 Go to Penalties
+                                            </button>
+                                        </>
+                                    )}
+
+                                    {period === 'ET1' && (
+                                        <button
+                                            type="button"
+                                            onClick={handleEndEtFirstHalf}
+                                            style={{
+                                                background: 'rgba(239, 68, 68, 0.16)',
+                                                border: '1.5px solid rgba(239, 68, 68, 0.4)',
+                                                borderRadius: '10px',
+                                                padding: '9px 16px',
+                                                color: '#fca5a5',
+                                                fontSize: '13px',
+                                                fontWeight: '800',
+                                                cursor: 'pointer',
+                                                fontFamily: 'inherit',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '6px'
+                                            }}
+                                        >
+                                            ⏱️ End ET 1st Half
+                                        </button>
+                                    )}
+
+                                    {period === 'ET_HT' && (
+                                        <button
+                                            type="button"
+                                            onClick={handleStartEtSecondHalf}
+                                            style={{
+                                                background: 'linear-gradient(135deg, #10b981, #059669)',
+                                                border: '1.5px solid rgba(16, 185, 129, 0.6)',
+                                                borderRadius: '10px',
+                                                padding: '9px 20px',
+                                                color: '#ffffff',
+                                                fontSize: '13px',
+                                                fontWeight: '800',
+                                                cursor: 'pointer',
+                                                fontFamily: 'inherit',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '6px'
+                                            }}
+                                        >
+                                            ▶️ Start ET 2nd Half
+                                        </button>
+                                    )}
+
+                                    {period === 'ET2' && (
+                                        <button
+                                            type="button"
+                                            onClick={handleStartPenalties}
+                                            style={{
+                                                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                                                border: '1.5px solid rgba(251, 191, 36, 0.6)',
+                                                borderRadius: '10px',
+                                                padding: '9px 18px',
+                                                color: '#ffffff',
+                                                fontSize: '13px',
+                                                fontWeight: '800',
+                                                cursor: 'pointer',
+                                                fontFamily: 'inherit',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                                boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)'
+                                            }}
+                                        >
+                                            🎯 Start Penalty Shootout
+                                        </button>
+                                    )}
+
                                     <button
                                         type="button"
                                         onClick={() => setShowConfirm(true)}
@@ -1751,6 +1970,120 @@ export default function LiveMatch({
                     </div>
                 </div>
             </div>
+
+            {/* ── Penalty Shootout Section (Active during PEN or when shootout kicks exist) ── */}
+            {(period === 'PEN' || timeline.some(t => t.isShootout || t.period === 'PEN')) && (
+                <div className="glass-panel" style={{
+                    padding: '18px 22px',
+                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(13, 21, 38, 0.95))',
+                    border: '1.5px solid rgba(245, 158, 11, 0.45)',
+                    borderRadius: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px'
+                }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                        <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ fontSize: '18px' }}>🎯</span>
+                                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '900', color: '#fbbf24' }}>
+                                    Penalty Shootout Tracker
+                                </h3>
+                                <span style={{ fontSize: '11px', fontWeight: '800', padding: '2px 10px', borderRadius: '999px', background: 'rgba(245, 158, 11, 0.2)', color: '#fde68a' }}>
+                                    {home.name} {homePenaltiesScore} – {awayPenaltiesScore} {away.name}
+                                </span>
+                            </div>
+                            <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                                Select a penalty taker below (or click any player's Goal/Shot tile) to place the exact kick on the goalmouth map. Shootout kicks do not alter regular match goals or tournament stats.
+                            </p>
+                        </div>
+                    </div>
+
+                    {captureRole !== 'readonly' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(0,0,0,0.25)', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                                <span style={{ fontSize: '12px', fontWeight: '800', color: '#34d399', minWidth: '70px' }}>{home.name}:</span>
+                                <select
+                                    defaultValue=""
+                                    onChange={(e) => {
+                                        const pid = e.target.value;
+                                        if (!pid) return;
+                                        const pObj = resolvePlayer(pid, allStudents, studentsById, matchData.homeTeamId) || { id: pid, name: resolvePlayerName(pid, allStudents, studentsById) };
+                                        const teammates = homePlayers.map(id => resolvePlayer(id, allStudents, studentsById, matchData.homeTeamId)).filter(Boolean);
+                                        setShotModalData({
+                                            player: { id: pObj.id || pid, name: pObj.name },
+                                            defaultOutcome: 'goal',
+                                            defaultGoalType: 'penalty',
+                                            isShootout: true,
+                                            teammates
+                                        });
+                                        e.target.value = '';
+                                    }}
+                                    style={{ flex: 1, background: 'rgba(10,16,32,0.9)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
+                                >
+                                    <option value="">+ Log Home Penalty Kick...</option>
+                                    {homePlayers.map(pid => (
+                                        <option key={pid} value={pid}>
+                                            {resolvePlayerName(pid, allStudents, studentsById)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(0,0,0,0.25)', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                                <span style={{ fontSize: '12px', fontWeight: '800', color: '#a5b4fc', minWidth: '70px' }}>{away.name}:</span>
+                                <select
+                                    defaultValue=""
+                                    onChange={(e) => {
+                                        const pid = e.target.value;
+                                        if (!pid) return;
+                                        const pObj = resolvePlayer(pid, allStudents, studentsById, matchData.awayTeamId) || { id: pid, name: resolvePlayerName(pid, allStudents, studentsById) };
+                                        const teammates = awayPlayers.map(id => resolvePlayer(id, allStudents, studentsById, matchData.awayTeamId)).filter(Boolean);
+                                        setShotModalData({
+                                            player: { id: pObj.id || pid, name: pObj.name },
+                                            defaultOutcome: 'goal',
+                                            defaultGoalType: 'penalty',
+                                            isShootout: true,
+                                            teammates
+                                        });
+                                        e.target.value = '';
+                                    }}
+                                    style={{ flex: 1, background: 'rgba(10,16,32,0.9)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
+                                >
+                                    <option value="">+ Log Away Penalty Kick...</option>
+                                    {awayPlayers.map(pid => (
+                                        <option key={pid} value={pid}>
+                                            {resolvePlayerName(pid, allStudents, studentsById)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Kick-by-kick shootout badges */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {timeline.filter(t => !t.overturned && (t.isShootout || t.period === 'PEN') && t.type !== 'gkSave').map((kick, idx) => {
+                            const scored = kick.result === 'goal' || kick.type === 'penaltyShootoutGoal';
+                            const saved = kick.result === 'saved' || kick.type === 'penaltyShootoutSaved';
+                            return (
+                                <div key={kick.id} style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                    padding: '5px 10px', borderRadius: '8px', fontSize: '11px', fontWeight: '800',
+                                    background: scored ? 'rgba(34, 197, 94, 0.16)' : saved ? 'rgba(99, 102, 241, 0.18)' : 'rgba(239, 68, 68, 0.16)',
+                                    border: `1px solid ${scored ? 'rgba(34, 197, 94, 0.4)' : saved ? 'rgba(99, 102, 241, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
+                                    color: scored ? '#4ade80' : saved ? '#a5b4fc' : '#fca5a5'
+                                }}>
+                                    <span>#{idx + 1}</span>
+                                    <span>{scored ? '⚽' : saved ? '🧤' : '❌'}</span>
+                                    <span>{kick.playerName}</span>
+                                    <span style={{ opacity: 0.75 }}>({kick.team === 'home' ? home.name : away.name})</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
 
             {/* ── Mobile Section Switcher ──────────────────────────────── */}
             <div className="mobile-live-tab-bar">
@@ -2105,6 +2438,16 @@ export default function LiveMatch({
                                                     badgeTitle = event.goalType === 'own-goal' ? 'Own Goal' : 'Goal Scored';
                                                     desc = `${event.playerName}`;
                                                     if (event.assistingPlayerName) desc += ` (Assist: ${event.assistingPlayerName})`;
+                                                } else if (event.type === 'penaltyShootoutGoal') {
+                                                    icon = '🎯';
+                                                    clr = '#fbbf24';
+                                                    badgeTitle = 'Shootout Penalty Scored';
+                                                    desc = `${event.playerName} • Penalty Shootout`;
+                                                } else if (event.type === 'penaltyShootoutSaved' || event.type === 'penaltyShootoutMissed') {
+                                                    icon = event.type === 'penaltyShootoutSaved' ? '🧤' : '❌';
+                                                    clr = '#f43f5e';
+                                                    badgeTitle = event.type === 'penaltyShootoutSaved' ? 'Shootout Penalty Saved' : 'Shootout Penalty Missed';
+                                                    desc = `${event.playerName} • Penalty Shootout`;
                                                 } else if (event.type === 'shotOnTarget') {
                                                     icon = '🎯';
                                                     clr = '#14b8a6';
@@ -2670,6 +3013,7 @@ export default function LiveMatch({
                     teammates={shotModalData.teammates}
                     defaultOutcome={shotModalData.defaultOutcome}
                     defaultGoalType={shotModalData.defaultGoalType}
+                    isShootout={!!shotModalData.isShootout}
                     onSave={handleSaveShot}
                     onClose={() => setShotModalData(null)}
                 />

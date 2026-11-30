@@ -35990,5 +35990,188 @@
       "tombstoneEventIds": []
     },
     "tombstoneEventIds": []
+  },
+  {
+    "id": "pmc-fixture-49",
+    "matchNumber": 49,
+    "externalId": 173,
+    "date": "2026-12-01T01:00:00.000Z",
+    "time": "21:00",
+    "year": "2026-2027",
+    "round": "Final",
+    "matchday": "Final",
+    "stage": "knockout",
+    "venue": "Kensington Oval",
+    "ageGroup": "PMC",
+    "tournament": "The Prime Minister's Cup 2026 — Men's Tournament",
+    "homeTeamId": "pmc-club-21",
+    "homeSchoolId": "pmc-club-21",
+    "awayTeamId": "pmc-club-2",
+    "awaySchoolId": "pmc-club-2",
+    "homeTeam": "WEYMOUTH WALES FC",
+    "awayTeam": "ELLERTON FC",
+    "referee": "Michael Beckles",
+    "commissioner": "Karen Thorne",
+    "operator": "Noah",
+    "status": "upcoming",
+    "homeScore": 0,
+    "awayScore": 0,
+    "events": [],
+    "timeline": [],
+    "playerStats": {},
+    "teamSheetApproved": true,
+    "assignedReferees": [
+      "ref_n_greaves",
+      "ref_i_watkins",
+      "ref_s_thorne"
+    ],
+    "homePlayers": [
+      "pmc-p-21-1",
+      "pmc-p-21-9",
+      "pmc-p-21-5",
+      "pmc-p-21-8",
+      "pmc-p-21-15",
+      "pmc-p-21-4",
+      "pmc-p-21-3",
+      "pmc-p-21-19",
+      "pmc-p-21-10",
+      "pmc-p-21-7",
+      "pmc-p-21-6",
+      "pmc-p-21-2",
+      "pmc-p-21-12",
+      "pmc-p-21-13",
+      "pmc-p-21-14",
+      "pmc-p-21-21",
+      "pmc-p-21-16",
+      "pmc-p-21-18",
+      "pmc-p-21-11",
+      "pmc-p-21-17",
+      "pmc-p-21-20"
+    ],
+    "awayPlayers": [
+      "pmc-p-2-9",
+      "pmc-p-2-20",
+      "pmc-p-2-2",
+      "pmc-p-2-4",
+      "pmc-p-2-22",
+      "pmc-p-2-11",
+      "pmc-p-2-15",
+      "pmc-p-2-10",
+      "pmc-p-2-1",
+      "pmc-p-2-21",
+      "pmc-p-2-25",
+      "pmc-p-2-7",
+      "pmc-p-2-13",
+      "pmc-p-2-16",
+      "pmc-p-2-14",
+      "pmc-p-2-3",
+      "pmc-p-2-6",
+      "pmc-p-2-18",
+      "pmc-p-2-5",
+      "pmc-p-2-8",
+      "pmc-p-2-12",
+      "pmc-p-2-17",
+      "pmc-p-2-19",
+      "pmc-p-2-23",
+      "pmc-p-2-24"
+    ],
+    "homeSquadSelection": {
+      "formation": "4-3-3",
+      "startingXI": [
+        "pmc-p-21-1",
+        "pmc-p-21-9",
+        "pmc-p-21-5",
+        "pmc-p-21-8",
+        "pmc-p-21-15",
+        "pmc-p-21-4",
+        "pmc-p-21-3",
+        "pmc-p-21-19",
+        "pmc-p-21-10",
+        "pmc-p-21-7",
+        "pmc-p-21-6"
+      ],
+      "benchPlayers": [
+        "pmc-p-21-2",
+        "pmc-p-21-12",
+        "pmc-p-21-13",
+        "pmc-p-21-14",
+        "pmc-p-21-21",
+        "pmc-p-21-16",
+        "pmc-p-21-18"
+      ],
+      "substitutes": [
+        "pmc-p-21-2",
+        "pmc-p-21-12",
+        "pmc-p-21-13",
+        "pmc-p-21-14",
+        "pmc-p-21-21",
+        "pmc-p-21-16",
+        "pmc-p-21-18"
+      ],
+      "captainId": "pmc-p-21-3",
+      "submittedAt": "2026-12-01T00:00:00.000Z",
+      "validationStatus": "approved"
+    },
+    "awaySquadSelection": {
+      "formation": "4-3-3",
+      "startingXI": [
+        "pmc-p-2-9",
+        "pmc-p-2-20",
+        "pmc-p-2-2",
+        "pmc-p-2-4",
+        "pmc-p-2-22",
+        "pmc-p-2-11",
+        "pmc-p-2-15",
+        "pmc-p-2-10",
+        "pmc-p-2-1",
+        "pmc-p-2-21",
+        "pmc-p-2-25"
+      ],
+      "benchPlayers": [
+        "pmc-p-2-7",
+        "pmc-p-2-13",
+        "pmc-p-2-16",
+        "pmc-p-2-14",
+        "pmc-p-2-3",
+        "pmc-p-2-6",
+        "pmc-p-2-18"
+      ],
+      "substitutes": [
+        "pmc-p-2-7",
+        "pmc-p-2-13",
+        "pmc-p-2-16",
+        "pmc-p-2-14",
+        "pmc-p-2-3",
+        "pmc-p-2-6",
+        "pmc-p-2-18"
+      ],
+      "captainId": "pmc-p-2-1",
+      "submittedAt": "2026-12-01T00:00:00.000Z",
+      "validationStatus": "approved"
+    },
+    "liveState": {
+      "period": "1H",
+      "isRunning": false,
+      "elapsedOffset": 0,
+      "playerStats": {},
+      "timeline": [],
+      "tombstoneEventIds": []
+    },
+    "tombstoneEventIds": [],
+    "teamOfficials": {
+      "home": {
+        "coach": "ASQUITH HOWELL",
+        "manager": "Alphonso Lewis",
+        "assistantCoach": "ANDREW JEAN",
+        "medic": "Chantelle Brathwaite"
+      },
+      "away": {
+        "coach": "ALVIN HOLDER",
+        "manager": "TERRANCE HOWARD",
+        "assistantManager": "IAN IFILL",
+        "assistantCoach": "COREY BARROW",
+        "medic": "SHARON CALLENDER"
+      }
+    }
   }
 ]

@@ -260,8 +260,8 @@ const AdminLandingPage = ({
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px'
                       }}
                     >
-                      <span>🏆 Prime Minister's Cup</span>
-                      <span style={{ fontSize: '9.5px', opacity: 0.85, fontWeight: '700' }}>Production Vault</span>
+                      <span>🏆 Men's PM Cup</span>
+                      <span style={{ fontSize: '9.5px', opacity: 0.85, fontWeight: '700' }}>Men's Tournament</span>
                     </button>
                     <button
                       type="button"
@@ -274,8 +274,8 @@ const AdminLandingPage = ({
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px'
                       }}
                     >
-                      <span>⭐ UEFA Champions League</span>
-                      <span style={{ fontSize: '9.5px', opacity: 0.9, fontWeight: '700' }}>Testing Sandbox</span>
+                      <span>👑 Women's PM Cup</span>
+                      <span style={{ fontSize: '9.5px', opacity: 0.9, fontWeight: '700' }}>Women's Tournament</span>
                     </button>
                   </div>
                   <div style={{
@@ -285,11 +285,11 @@ const AdminLandingPage = ({
                     color: selectedTournament === 'PMC' ? '#fbbf24' : '#38bdf8',
                     display: 'flex', alignItems: 'center', gap: '6px'
                   }}>
-                    <span>{selectedTournament === 'PMC' ? '🔒' : '⭐'}</span>
+                    <span>{selectedTournament === 'PMC' ? '🔒' : '👑'}</span>
                     <span>
                       {selectedTournament === 'PMC'
-                        ? "Production Vault: Live official tournament connected to Supabase cloud database & API feeds."
-                        : "Testing Sandbox: Real Madrid, Man City, Bayern, PSG & star rosters. 100% firewalled from PMC production."}
+                        ? "Men's Tournament Vault: Live official tournament connected to Supabase cloud database & API feeds."
+                        : "Women's Tournament: 2026 Women's PM Cup Final — Paradise Football Club vs RF PRIME WOMEN."}
                     </span>
                   </div>
                 </div>
@@ -317,7 +317,7 @@ const AdminLandingPage = ({
                     }}
                   >
                     <option value="super_admin">
-                      {selectedTournament === 'PMC' ? "PMC Tournament Director / Super Admin" : "UEFA Champions League Sandbox Administrator"}
+                      {selectedTournament === 'PMC' ? "PMC Tournament Director / Super Admin" : "Women's PM Cup Administrator"}
                     </option>
                     <option value="supervisor">Executive Supervisor / Observer (Read-Only)</option>
                     {selectedTournament !== 'PMC' && <option value="league_admin">Competition Administrator</option>}
@@ -328,7 +328,7 @@ const AdminLandingPage = ({
                     <option value="statistician">Statistician / Live Data Entry</option>
                     <option value="commentator">Broadcast Commentator (Read-Only Portal)</option>
                     <option value="commissioner">
-                      {selectedTournament === 'PMC' ? "Match Coordinator / Match Operator" : "UEFA Match Delegate / Commissioner"}
+                      {selectedTournament === 'PMC' ? "Match Coordinator / Match Operator" : "Women's PM Cup Match Coordinator"}
                     </option>
                   </select>
                 </div>
