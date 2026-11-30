@@ -22,6 +22,37 @@ export const normalizeTeamName = (name) => {
     return s;
 };
 
+export const isSideForTeam = (sideTeamId, sideSchoolId, sideTeamName, targetSchoolId, targetTeamId, targetSchoolName) => {
+    const cleanTargetSchoolId = normalizeId(targetSchoolId);
+    const cleanTargetTeamId = normalizeId(targetTeamId);
+    const cleanTargetName = normalizeTeamName(targetSchoolName);
+
+    const normSideTeamId = normalizeId(sideTeamId);
+    const normSideSchoolId = normalizeId(sideSchoolId);
+    const normSideName = normalizeTeamName(sideTeamName);
+
+    // 1. Exact ID match on School or Team ID (never substring .includes on IDs,
+    //    because e.g. 'pmc-club-21' would falsely match 'pmc-club-2')
+    if (cleanTargetSchoolId && (normSideTeamId === cleanTargetSchoolId || normSideSchoolId === cleanTargetSchoolId)) {
+        return true;
+    }
+    if (cleanTargetTeamId && (normSideTeamId === cleanTargetTeamId || normSideSchoolId === cleanTargetTeamId)) {
+        return true;
+    }
+
+    // 2. Exact or Prefix/Substring Name Match (avoid short substrings)
+    if (cleanTargetName && normSideName) {
+        if (normSideName === cleanTargetName) return true;
+        if (cleanTargetName.length >= 4 && normSideName.length >= 4) {
+            if (normSideName.includes(cleanTargetName) || cleanTargetName.includes(normSideName)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+};
+
 /**
  * Strict check if a match involves a specific club/school.
  * @param {Object} match - The fixture object
@@ -32,39 +63,8 @@ export const normalizeTeamName = (name) => {
  */
 export const isMatchForTeam = (match, targetSchoolId, targetTeamId, targetSchoolName) => {
     if (!match) return false;
-
-    const cleanTargetSchoolId = normalizeId(targetSchoolId);
-    const cleanTargetTeamId = normalizeId(targetTeamId);
-    const cleanTargetName = normalizeTeamName(targetSchoolName);
-
-    const checkSide = (sideTeamId, sideSchoolId, sideTeamName) => {
-        const normSideTeamId = normalizeId(sideTeamId);
-        const normSideSchoolId = normalizeId(sideSchoolId);
-        const normSideName = normalizeTeamName(sideTeamName);
-
-        // 1. Exact ID match on School or Team ID
-        if (cleanTargetSchoolId && (normSideTeamId === cleanTargetSchoolId || normSideSchoolId === cleanTargetSchoolId)) {
-            return true;
-        }
-        if (cleanTargetTeamId && (normSideTeamId === cleanTargetTeamId || normSideSchoolId === cleanTargetTeamId)) {
-            return true;
-        }
-
-        // 2. Exact or Prefix/Substring Name Match (avoid short substrings)
-        if (cleanTargetName && normSideName) {
-            if (normSideName === cleanTargetName) return true;
-            if (cleanTargetName.length >= 4 && normSideName.length >= 4) {
-                if (normSideName.includes(cleanTargetName) || cleanTargetName.includes(normSideName)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    };
-
-    return checkSide(match.homeTeamId, match.homeSchoolId, match.homeTeam) ||
-           checkSide(match.awayTeamId, match.awaySchoolId, match.awayTeam);
+    return isSideForTeam(match.homeTeamId, match.homeSchoolId, match.homeTeam, targetSchoolId, targetTeamId, targetSchoolName) ||
+           isSideForTeam(match.awayTeamId, match.awaySchoolId, match.awayTeam, targetSchoolId, targetTeamId, targetSchoolName);
 };
 
 /**

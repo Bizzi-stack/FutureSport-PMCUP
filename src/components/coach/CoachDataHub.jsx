@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { matchesStudentId } from '../../utils/matchEngine';
+import { isMatchForTeam, isSideForTeam } from '../../utils/fixtureUtils';
 import FM27DataHub from './FM27DataHub';
 
 // ── Inline SVGs ─────────────────────────────────────────────────────────────
@@ -280,22 +281,10 @@ export default function CoachDataHub({
 
     // ── 2. Isolate Team Matches (Real matches collected in app) ──────────────
     const coachTeamMatches = useMemo(() => {
-        const cleanSchoolId = String(schoolId || '').toLowerCase().replace('-team-pmc', '');
-        const cleanClassroom = String(selectedClassroom || '').toLowerCase().replace('-team-pmc', '');
-        const schoolName = String(schoolObj?.name || '').toLowerCase();
-        const teamName = String(teamObj?.name || '').toLowerCase();
-
-        const targets = [
-            schoolId, selectedClassroom, cleanSchoolId, cleanClassroom,
-            schoolName, teamName, schoolObj?.id, teamObj?.id
-        ].filter(Boolean).map(x => String(x).toLowerCase());
-
-        return (matches || []).filter(m => {
-            const homeVals = [m.homeTeamId, m.homeTeam, m.homeSchoolId].filter(Boolean).map(x => String(x).toLowerCase());
-            const awayVals = [m.awayTeamId, m.awayTeam, m.awaySchoolId].filter(Boolean).map(x => String(x).toLowerCase());
-            return homeVals.some(h => targets.some(t => h.includes(t) || t.includes(h))) ||
-                   awayVals.some(a => targets.some(t => a.includes(t) || t.includes(a)));
-        }).sort((a, b) => new Date(b.date || Date.now()) - new Date(a.date || Date.now()));
+        const schoolName = schoolObj?.name || teamObj?.name || '';
+        return (matches || []).filter(m =>
+            isMatchForTeam(m, schoolId, selectedClassroom, schoolName)
+        ).sort((a, b) => new Date(b.date || Date.now()) - new Date(a.date || Date.now()));
     }, [matches, schoolId, selectedClassroom, schoolObj, teamObj]);
 
     const completedMatches = useMemo(() => {
@@ -314,8 +303,7 @@ export default function CoachDataHub({
         let possessionSum = 0, possessionCount = 0;
 
         matchList.forEach(m => {
-            const isHome = String(m.homeTeamId || '').toLowerCase().includes(cleanTarget) ||
-                           String(m.homeTeam || '').toLowerCase().includes(cleanTarget);
+            const isHome = isSideForTeam(m.homeTeamId, m.homeSchoolId, m.homeTeam, targetTeamId, selectedClassroom, schoolObj?.name || '');
             const teamScore = isHome ? (Number(m.homeScore) || 0) : (Number(m.awayScore) || 0);
             const oppScore = isHome ? (Number(m.awayScore) || 0) : (Number(m.homeScore) || 0);
 
@@ -1904,7 +1892,7 @@ export default function CoachDataHub({
                 const m = selectedMatchDetail;
                 const cleanSchoolId = String(schoolId || '').toLowerCase();
                 const schoolName = String(schoolObj?.name || '').toLowerCase();
-                const isHome = String(m.homeTeamId || '').toLowerCase().includes(cleanSchoolId) || String(m.homeTeam || '').toLowerCase().includes(schoolName);
+                const isHome = isSideForTeam(m.homeTeamId, m.homeSchoolId, m.homeTeam, schoolId, selectedClassroom, schoolName);
 
                 const teamName = isHome ? m.homeTeam : m.awayTeam;
                 const oppName = isHome ? m.awayTeam : m.homeTeam;

@@ -321,3 +321,31 @@ test('Extra Time and Penalty Shootout stats, scoring, and undo integrity', async
     assert.equal(afterUndoScores.homeScore, 1);
 });
 
+test('Ellerton (pmc-club-2) vs Weymouth Wales (pmc-club-21) never collides on substring ID', async () => {
+    const { isSideForTeam, getCoachSquadInfo } = await import('../src/utils/fixtureUtils.js');
+
+    const finalMatch = {
+        id: 'pmc-fixture-49',
+        homeTeamId: 'pmc-club-21',
+        homeSchoolId: 'pmc-club-21',
+        homeTeam: 'WEYMOUTH WALES FC',
+        awayTeamId: 'pmc-club-2',
+        awaySchoolId: 'pmc-club-2',
+        awayTeam: 'ELLERTON FC',
+        homeSquadSelection: { startingXI: ['pmc-p-21-1'], benchPlayers: ['pmc-p-21-2'], formation: '4-3-3', submittedAt: '2026-12-01T00:00:00.000Z' },
+        awaySquadSelection: { startingXI: ['pmc-p-2-9'], benchPlayers: ['pmc-p-2-7'], formation: '4-3-3', submittedAt: '2026-12-01T00:00:00.000Z' }
+    };
+
+    // Ellerton coach must NOT match Home (Weymouth Wales pmc-club-21)
+    assert.equal(isSideForTeam(finalMatch.homeTeamId, finalMatch.homeSchoolId, finalMatch.homeTeam, 'pmc-club-2', 'pmc-club-2-team-PMC', 'ELLERTON'), false);
+    assert.equal(isSideForTeam(finalMatch.awayTeamId, finalMatch.awaySchoolId, finalMatch.awayTeam, 'pmc-club-2', 'pmc-club-2-team-PMC', 'ELLERTON'), true);
+
+    const ellertonInfo = getCoachSquadInfo(finalMatch, 'pmc-club-2', 'pmc-club-2-team-PMC', 'ELLERTON');
+    assert.equal(ellertonInfo.isHome, false);
+    assert.deepEqual(ellertonInfo.squad.startingXI, ['pmc-p-2-9']);
+
+    const walesInfo = getCoachSquadInfo(finalMatch, 'pmc-club-21', 'pmc-club-21-team-PMC', 'WEYMOUTH WALES');
+    assert.equal(walesInfo.isHome, true);
+    assert.deepEqual(walesInfo.squad.startingXI, ['pmc-p-21-1']);
+});
+
