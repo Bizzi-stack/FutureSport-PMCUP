@@ -7,6 +7,7 @@ import MatchdaySquadSelection from './MatchdaySquadSelection';
 import LeagueTable from './LeagueTable';
 import CoachLiveManagement from './match/CoachLiveManagement';
 import CoachPostGameStatsHub from './coach/CoachPostGameStatsHub';
+import CoachDataHub from './coach/CoachDataHub';
 import UploadPlayerRosterModal from './UploadPlayerRosterModal';
 import { downloadPlayerCsvTemplate } from '../utils/playerCsvImport';
 import { isMatchForTeam, isMatchFinished, getRelevantCoachMatch, getCoachSquadInfo } from '../utils/fixtureUtils';
@@ -16,11 +17,14 @@ export default function TeacherDashboard({
     onStudentClick, onDataUpdate, onRemoveSubject, onRemoveStudent, onAddSubjectClick,
     onOpenLogShotModal,
     schoolId, schools, allTeams, onAddTeam, onAddPlayer, onImportPlayers,
-    userRole, matches, allPlayers, onUpdateMatch, selectedClassroom, readOnly = false
+    userRole, matches, allPlayers, onUpdateMatch, selectedClassroom, readOnly = false,
+    onOpenQuickTest, onAddMatches
 }) {
     const [alerts, setAlerts] = useState([]);
     const [dismissedIds, setDismissedIds] = useState(new Set());
     const [mainTab, setMainTab] = useState('stats_hub'); // 'stats_hub' | 'overview' | 'registration' | 'data' | 'matchday'
+    const [hubMode, setHubMode] = useState('data_hub'); // 'data_hub' | 'post_game'
+    const [selectedActiveMatchId, setSelectedActiveMatchId] = useState(null);
 
     const [showRegisterPlayer, setShowRegisterPlayer] = useState(false);
     const [showCreateSquad, setShowCreateSquad] = useState(false);
@@ -34,6 +38,15 @@ export default function TeacherDashboard({
 
     const activeAlerts = alerts.filter(a => !dismissedIds.has(a.id));
 
+    // Resolve testing arenas (Halftime report & realtime analysis practice games)
+    const testingArenas = useMemo(() => {
+        return (matches || []).filter(m => 
+            m.isTestMatch === true || 
+            m.isSandboxMatch === true || 
+            (m.id && String(m.id).includes('test-fixture'))
+        );
+    }, [matches]);
+
     // Resolve the relevant fixture for the coach based on live status or latest submitted Starting XI
     const relevantCoachMatch = useMemo(() => {
         if (userRole !== 'coach') return null;
@@ -43,26 +56,45 @@ export default function TeacherDashboard({
         return getRelevantCoachMatch(matches, schoolId, teamObj?.id || selectedClassroom, schoolObj?.name);
     }, [matches, schoolId, selectedClassroom, userRole, schools, allTeams]);
 
-    // Check if the coach's selected team/school is currently playing an active live match
+    // Active fixture can be explicitly chosen by the coach (e.g. testing arena) or defaulted to relevant match
+    const activeMatch = useMemo(() => {
+        if (selectedActiveMatchId) {
+            const found = (matches || []).find(m => m.id === selectedActiveMatchId);
+            if (found) return found;
+        }
+        return relevantCoachMatch;
+    }, [selectedActiveMatchId, matches, relevantCoachMatch]);
+
+    // Check if the currently active match is an active live match (e.g. Halftime or running clock)
     const liveMatch = useMemo(() => {
-        if (!relevantCoachMatch) return null;
-        if (relevantCoachMatch.status === 'live' && !isMatchFinished(relevantCoachMatch)) {
-            return relevantCoachMatch;
+        if (!activeMatch) return null;
+        if (activeMatch.status === 'live' && !isMatchFinished(activeMatch)) {
+            return activeMatch;
         }
         return null;
-    }, [relevantCoachMatch]);
+    }, [activeMatch]);
 
-    // Squad and submission details for the relevant match
+    // Squad and submission details for the active match
     const relevantMatchSquadInfo = useMemo(() => {
-        if (!relevantCoachMatch) return null;
+        if (!activeMatch) return null;
         const schoolObj = (schools || []).find(s => s.id === schoolId || s.name === schoolId);
         const teamObj = (allTeams || []).find(t => t.id === selectedClassroom || t.name === selectedClassroom);
-        return getCoachSquadInfo(relevantCoachMatch, schoolId, teamObj?.id || selectedClassroom, schoolObj?.name);
-    }, [relevantCoachMatch, schoolId, selectedClassroom, schools, allTeams]);
+        return getCoachSquadInfo(activeMatch, schoolId, teamObj?.id || selectedClassroom, schoolObj?.name);
+    }, [activeMatch, schoolId, selectedClassroom, schools, allTeams]);
 
     const isRelevantMatchFinished = useMemo(() => {
-        return isMatchFinished(relevantCoachMatch);
-    }, [relevantCoachMatch]);
+        return isMatchFinished(activeMatch);
+    }, [activeMatch]);
+
+    // Official fixtures for coach's club
+    const coachOfficialMatches = useMemo(() => {
+        const schoolObj = (schools || []).find(s => s.id === schoolId || s.name === schoolId);
+        const teamObj = (allTeams || []).find(t => t.id === selectedClassroom || t.name === selectedClassroom);
+        return (matches || []).filter(m => 
+            isMatchForTeam(m, schoolId, teamObj?.id || selectedClassroom, schoolObj?.name) &&
+            !m.isTestMatch && !m.isSandboxMatch && !String(m.id || '').includes('test-fixture')
+        );
+    }, [matches, schoolId, selectedClassroom, schools, allTeams]);
 
 
     // Auto-switch coach to 'live' tab when their match goes live
@@ -125,7 +157,7 @@ export default function TeacherDashboard({
                             display: 'flex', alignItems: 'center', gap: '6px'
                         }}
                     >
-                        Stats &amp; Analytics Hub
+                        <span>📊</span> Data Hub &amp; KPI Analytics
                     </button>
                     <button
                         onClick={() => setMainTab('registration')}
@@ -196,10 +228,17 @@ export default function TeacherDashboard({
                             }}
                         >
                             {liveMatch ? (
-                                <>
-                                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--danger)', boxShadow: '0 0 8px var(--danger)' }}></span>
-                                    <span>LIVE TACTICS &amp; SUBS ({liveMatch.homeScore ?? 0} - {liveMatch.awayScore ?? 0})</span>
-                                </>
+                                liveMatch.liveState?.period === 'HT' ? (
+                                    <>
+                                        <span style={{ fontSize: '14px' }}>⏸️</span>
+                                        <span>HALFTIME REPORT &amp; TACTICS ({liveMatch.homeScore ?? 0} - {liveMatch.awayScore ?? 0})</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--danger)', boxShadow: '0 0 8px var(--danger)' }}></span>
+                                        <span>LIVE IN-GAME TACTICS &amp; ANALYSIS ({liveMatch.homeScore ?? 0} - {liveMatch.awayScore ?? 0})</span>
+                                    </>
+                                )
                             ) : isRelevantMatchFinished ? (
                                 <>
                                     <span style={{ fontSize: '13px' }}>🔒</span>
@@ -208,11 +247,11 @@ export default function TeacherDashboard({
                             ) : relevantMatchSquadInfo?.hasSubmittedXI ? (
                                 <>
                                     <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 6px #22c55e' }}></span>
-                                    <span>In-Game Tactics &amp; Subs (Starting XI Ready • vs {relevantMatchSquadInfo?.opponentName || 'Opponent'})</span>
+                                    <span>In-Game Tactics &amp; Analysis (Starting XI Ready • vs {relevantMatchSquadInfo?.opponentName || 'Opponent'})</span>
                                 </>
                             ) : (
                                 <>
-                                    <span>In-Game Tactics &amp; Subs</span>
+                                    <span>📊 In-Game Tactics &amp; Realtime Analysis</span>
                                 </>
                             )}
                         </button>
@@ -246,23 +285,146 @@ export default function TeacherDashboard({
                         Initialize New Squad
                     </button>
                 )}
+                {userRole === 'coach' && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        {/* Active Match & Testing Arena Dropdown */}
+                        <div style={{
+                            display: 'flex', alignItems: 'center', gap: '8px',
+                            background: 'rgba(0,0,0,0.35)', padding: '5px 12px', borderRadius: '16px',
+                            border: '1px solid rgba(255,255,255,0.1)'
+                        }}>
+                            <span style={{ fontSize: '11px', fontWeight: '800', color: '#94a3b8', textTransform: 'uppercase' }}>
+                                Fixture:
+                            </span>
+                            <select
+                                value={activeMatch?.id || selectedActiveMatchId || ''}
+                                onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    setSelectedActiveMatchId(nextId);
+                                    const targetMatch = (matches || []).find(m => m.id === nextId);
+                                    if (targetMatch && targetMatch.status === 'live') {
+                                        setMainTab('live');
+                                    }
+                                }}
+                                style={{
+                                    background: 'transparent',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    fontSize: '12px',
+                                    fontWeight: '800',
+                                    cursor: 'pointer',
+                                    outline: 'none',
+                                    maxWidth: '340px'
+                                }}
+                            >
+                                <optgroup label="🧪 Pre-Seeded Testing Arenas (Halftime & Realtime)">
+                                    {testingArenas.map(m => (
+                                        <option key={m.id} value={m.id}>
+                                            {m.id === 'pmc-test-fixture-halftime' ? '⏸️ Halftime Test Arena (HT · 45:00 · 2-1)' :
+                                             m.id === 'pmc-test-fixture-live' ? '🔴 Live In-Game Arena (Minute 28 · 1-0)' :
+                                             `🧪 ${m.homeTeam} vs ${m.awayTeam} (${m.liveState?.period || m.status})`}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                                {coachOfficialMatches.length > 0 && (
+                                    <optgroup label="🏆 Official Team Fixtures">
+                                        {coachOfficialMatches.map(m => (
+                                            <option key={m.id} value={m.id}>
+                                                {m.homeTeam} vs {m.awayTeam} · {m.status.toUpperCase()}
+                                            </option>
+                                        ))}
+                                    </optgroup>
+                                )}
+                            </select>
+                        </div>
+
+                        {onOpenQuickTest && (
+                            <button
+                                onClick={onOpenQuickTest}
+                                style={{
+                                    padding: '8px 18px', borderRadius: '20px',
+                                    background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.2))',
+                                    color: '#38bdf8', border: '1.5px solid rgba(56, 189, 248, 0.45)', fontSize: '12.5px', fontWeight: '800',
+                                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
+                                    boxShadow: '0 2px 10px rgba(56, 189, 248, 0.25)'
+                                }}
+                                title="Create a test match fixture with Halftime report or in-game realtime analysis"
+                            >
+                                <span>🧪</span>
+                                <span>+ Add Test Fixture</span>
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
 
             {mainTab === 'stats_hub' && (
-                <CoachPostGameStatsHub
-                    schoolId={schoolId}
-                    selectedClassroom={selectedClassroom}
-                    matches={matches}
-                    students={students}
-                    allTeams={allTeams}
-                    schools={schools}
-                    allPlayers={allPlayers}
-                    year={year}
-                    term={term}
-                    onStudentClick={onStudentClick}
-                    activeAlerts={activeAlerts}
-                    handleDismiss={handleDismiss}
-                />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {/* View Switcher: Modern KPI Data Hub vs Classic Post-Game Breakdown */}
+                    <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                        <div style={{
+                            display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.3)',
+                            padding: '4px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)'
+                        }}>
+                            <button
+                                onClick={() => setHubMode('data_hub')}
+                                style={{
+                                    padding: '7px 18px', borderRadius: '8px', fontSize: '12.5px', fontWeight: '700',
+                                    background: hubMode === 'data_hub' ? 'linear-gradient(135deg, rgba(99,102,241,0.35), rgba(99,102,241,0.15))' : 'transparent',
+                                    color: hubMode === 'data_hub' ? '#e0e7ff' : 'var(--text-secondary)',
+                                    border: hubMode === 'data_hub' ? '1px solid rgba(99,102,241,0.5)' : 'none',
+                                    cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px'
+                                }}
+                            >
+                                <span>📊</span> KPI Data Hub &amp; Query Engine
+                            </button>
+                            <button
+                                onClick={() => setHubMode('post_game')}
+                                style={{
+                                    padding: '7px 18px', borderRadius: '8px', fontSize: '12.5px', fontWeight: '700',
+                                    background: hubMode === 'post_game' ? 'linear-gradient(135deg, rgba(99,102,241,0.35), rgba(99,102,241,0.15))' : 'transparent',
+                                    color: hubMode === 'post_game' ? '#e0e7ff' : 'var(--text-secondary)',
+                                    border: hubMode === 'post_game' ? '1px solid rgba(99,102,241,0.5)' : 'none',
+                                    cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px'
+                                }}
+                            >
+                                <span>📋</span> Matchday Box Scores &amp; Debrief
+                            </button>
+                        </div>
+                    </div>
+
+                    {hubMode === 'data_hub' ? (
+                        <CoachDataHub
+                            schoolId={schoolId}
+                            selectedClassroom={selectedClassroom}
+                            matches={matches}
+                            students={students}
+                            allTeams={allTeams}
+                            schools={schools}
+                            allPlayers={allPlayers}
+                            year={year}
+                            term={term}
+                            onStudentClick={onStudentClick}
+                            activeAlerts={activeAlerts}
+                            handleDismiss={handleDismiss}
+                        />
+                    ) : (
+                        <CoachPostGameStatsHub
+                            schoolId={schoolId}
+                            selectedClassroom={selectedClassroom}
+                            matches={matches}
+                            students={students}
+                            allTeams={allTeams}
+                            schools={schools}
+                            allPlayers={allPlayers}
+                            year={year}
+                            term={term}
+                            onStudentClick={onStudentClick}
+                            activeAlerts={activeAlerts}
+                            handleDismiss={handleDismiss}
+                        />
+                    )}
+                </div>
             )}
 
             {mainTab === 'registration' && (
@@ -458,7 +620,7 @@ export default function TeacherDashboard({
 
             {mainTab === 'live' && userRole === 'coach' && (
                 <CoachLiveManagement
-                    match={relevantCoachMatch}
+                    match={activeMatch}
                     matches={matches}
                     schoolId={schoolId}
                     schools={schools}
@@ -467,6 +629,7 @@ export default function TeacherDashboard({
                     allPlayers={allPlayers || students}
                     year={year}
                     onUpdateMatch={onUpdateMatch}
+                    onOpenQuickTest={onOpenQuickTest}
                 />
             )}
 

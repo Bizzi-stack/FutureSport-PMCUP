@@ -600,7 +600,11 @@ export function matchesStudentId(studentId, student) {
  */
 export function isPmcMatch(match) {
     if (!match) return false;
-    if (match.isSandboxMatch === true || match.isUclMatch === true) return false;
+    if (match.isSandboxMatch === true || match.isUclMatch === true || match.isWomensPmcMatch === true) return false;
+    if (String(match.tournamentId || '').toLowerCase() === 'womens_pmc' ||
+        String(match.id || '').toLowerCase().startsWith('womens-pmc')) {
+        return false;
+    }
     if (String(match.tournament || '').toLowerCase().includes('champions league') ||
         String(match.tournament || '').toLowerCase().includes('ucl') ||
         String(match.tournamentId || '').toLowerCase() === 'ucl' ||
@@ -1152,10 +1156,14 @@ export function recordMatchShotState({
         }
     }
 
+    const isShootout = period === 'PEN' || shotDetails.isShootout === true;
     const eventId = `event-${now}-${Math.random().toString(36).slice(2, 7)}`;
-    const eventType = result === 'goal' ? 'goal' : result === 'saved' ? 'shotOnTarget' : result === 'blocked' ? 'shotBlocked' : 'shotMissed';
+    const eventType = isShootout
+        ? (result === 'goal' ? 'penaltyShootoutGoal' : result === 'saved' ? 'penaltyShootoutSaved' : 'penaltyShootoutMissed')
+        : (result === 'goal' ? 'goal' : result === 'saved' ? 'shotOnTarget' : result === 'blocked' ? 'shotBlocked' : 'shotMissed');
     const oppSide = isHome ? 'away' : 'home';
-    const saveType = goalType === 'penalty' ? 'penalty' : goalType === 'freekick' ? 'freekick' : 'normal';
+    const effectiveGoalType = isShootout ? 'penalty' : (goalType || 'foot');
+    const saveType = effectiveGoalType === 'penalty' ? 'penalty' : effectiveGoalType === 'freekick' ? 'freekick' : 'normal';
     const saveEventId = `save-${eventId}`;
 
     const newEvent = {
@@ -1163,10 +1171,11 @@ export function recordMatchShotState({
         actionToken: actionToken || eventId,
         elapsed,
         minute: Math.floor(elapsed / 60) + 1,
-        period,
+        period: isShootout ? 'PEN' : period,
+        isShootout,
         type: eventType,
         result,
-        outcome: result === 'goal' ? 'Goal' : result === 'saved' ? 'Saved' : result === 'blocked' ? 'Blocked' : 'Off Target',
+        outcome: result === 'goal' ? (isShootout ? 'Penalty Scored' : 'Goal') : result === 'saved' ? 'Saved' : result === 'blocked' ? 'Blocked' : 'Off Target',
         playerId: shooterId,
         playerName: shooterName,
         team: isHome ? 'home' : 'away',
@@ -1174,17 +1183,18 @@ export function recordMatchShotState({
         teamName: isHome ? homeTeamName : awayTeamName,
         x: x != null ? Math.round(x) : null,
         y: y != null ? Math.round(y) : null,
-        goalType: goalType || 'foot',
-        shotType: goalType || 'foot',
+        goalType: effectiveGoalType,
+        shotType: effectiveGoalType,
         shotDetail: {
             x: x != null ? Math.round(x) : null,
             y: y != null ? Math.round(y) : null,
             result,
-            goalType: goalType || 'foot',
-            technique: goalType || 'foot'
+            goalType: effectiveGoalType,
+            technique: effectiveGoalType,
+            isShootout
         },
-        assistingPlayerId: (result === 'goal' && goalType !== 'own-goal') ? (assistPlayerId || null) : null,
-        assistingPlayerName: (result === 'goal' && goalType !== 'own-goal') ? (assistPlayerName || null) : null,
+        assistingPlayerId: (!isShootout && result === 'goal' && effectiveGoalType !== 'own-goal') ? (assistPlayerId || null) : null,
+        assistingPlayerName: (!isShootout && result === 'goal' && effectiveGoalType !== 'own-goal') ? (assistPlayerName || null) : null,
         timestamp: now
     };
 
@@ -1200,7 +1210,8 @@ export function recordMatchShotState({
             linkedShotEventId: eventId,
             elapsed,
             minute: Math.floor(elapsed / 60) + 1,
-            period,
+            period: isShootout ? 'PEN' : period,
+            isShootout,
             type: 'gkSave',
             playerId: oppGkId,
             playerName: oppGkName,
@@ -1217,6 +1228,20 @@ export function recordMatchShotState({
     }
 
     const nextPlayerStats = { ...playerStats };
+
+    // Penalty shootout kicks are tracked in the shootout timeline & shootout scoreline
+    // without inflating regular-play/extra-time player Goals, Shots, or Saves.
+    if (isShootout) {
+        const nextTimeline = saveEvent ? [...timeline, newEvent, saveEvent] : [...timeline, newEvent];
+        return {
+            playerStats: nextPlayerStats,
+            timeline: nextTimeline,
+            newEvent,
+            saveEvent,
+            isShootout: true,
+            rejected: false
+        };
+    }
 
     // Update shooter stats
     const s = nextPlayerStats[shooterId] ? { ...nextPlayerStats[shooterId] } : { ...initPlayerStats(shooterId), team: isHome ? 'home' : 'away' };
@@ -1433,7 +1458,7 @@ export function undoMatchEventState({
     const nextPlayerStats = { ...playerStats };
 
     const pId = ev.playerId;
-    if (nextPlayerStats[pId] && !ev.overturned) {
+    if (nextPlayerStats[pId] && !ev.overturned && !ev.isShootout && ev.period !== 'PEN') {
         const s = { ...nextPlayerStats[pId] };
         const statTimes = { ...(s._statUpdatedAt || {}) };
         const statSeq = { ...(s._statSeq || {}) };
@@ -1877,8 +1902,8 @@ export function recalculateMatchScores(match = {}, playerStats = null, timeline 
     let calcHomeScore = homeGoals + homeOwnGoals;
     let calcAwayScore = awayGoals + awayOwnGoals;
 
-    // Cross-verify with active non-overturned goal events in timeline
-    const activeGoals = tLine.filter(t => t.type === 'goal' && !t.overturned);
+    // Cross-verify with active non-overturned goal events in timeline (excluding shootout kicks)
+    const activeGoals = tLine.filter(t => t.type === 'goal' && !t.overturned && !t.isShootout && t.period !== 'PEN');
     if (activeGoals.length > 0 || (calcHomeScore === 0 && calcAwayScore === 0)) {
         let tHome = 0;
         let tAway = 0;
@@ -1899,8 +1924,23 @@ export function recalculateMatchScores(match = {}, playerStats = null, timeline 
         }
     }
 
+    // Tally Penalty Shootout scores separately
+    const shootoutGoals = tLine.filter(t =>
+        !t.overturned &&
+        (t.type === 'penaltyShootoutGoal' || ((t.isShootout || t.period === 'PEN') && t.result === 'goal'))
+    );
+    let homePenaltiesScore = 0;
+    let awayPenaltiesScore = 0;
+    shootoutGoals.forEach(g => {
+        const side = g.team || g.teamSide || (homePids.has(String(g.playerId)) ? 'home' : 'away');
+        if (side === 'home') homePenaltiesScore++;
+        else awayPenaltiesScore++;
+    });
+
     return {
         homeScore: Math.max(0, calcHomeScore),
-        awayScore: Math.max(0, calcAwayScore)
+        awayScore: Math.max(0, calcAwayScore),
+        homePenaltiesScore,
+        awayPenaltiesScore
     };
 }

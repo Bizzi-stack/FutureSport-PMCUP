@@ -107,7 +107,8 @@ export default function CoachLiveManagement({
     teamId,
     allPlayers = [],
     year,
-    onUpdateMatch
+    onUpdateMatch,
+    onOpenQuickTest
 }) {
     // Current Active Mode: 'pitch_subs' | 'halftime_stats'
     const [viewMode, setViewMode] = useState('pitch_subs');
@@ -137,6 +138,18 @@ export default function CoachLiveManagement({
     const [shotTeamFilter, setShotTeamFilter] = useState('my_team'); // 'my_team' | 'both'
     const [selectedShotDetail, setSelectedShotDetail] = useState(null);
 
+    // Testing and practice arena fixtures accessible to any coach for testing
+    const testingArenas = useMemo(() => {
+        const pool = (matches && matches.length > 0) ? matches : (PMC_MATCHES || []);
+        return pool.filter(m => 
+            m.isTestMatch === true ||
+            m.isSandboxMatch === true ||
+            (m.id && String(m.id).includes('test-fixture')) ||
+            (m.round && String(m.round).toLowerCase().includes('practice')) ||
+            (m.round && String(m.round).toLowerCase().includes('test'))
+        );
+    }, [matches]);
+
     // Robust Multi-tier Fixture Matching for Coach's Team (Prioritizes Live & Submitted Squads)
     const myMatches = useMemo(() => {
         const pool = (matches && matches.length > 0) ? matches : (PMC_MATCHES || []);
@@ -159,6 +172,7 @@ export default function CoachLiveManagement({
         if (selectedMatchId) {
             const found = (matches || []).find(m => m.id === selectedMatchId) ||
                           myMatches.find(m => m.id === selectedMatchId) ||
+                          testingArenas.find(m => m.id === selectedMatchId) ||
                           (PMC_MATCHES || []).find(m => m.id === selectedMatchId);
             if (found) return found;
         }
@@ -196,6 +210,13 @@ export default function CoachLiveManagement({
         };
     }, [selectedMatchId, initialMatch, matches, myMatches, schoolId, schools, allTeams, teamId]);
 
+    // Automatically align period filter to Halftime when match enters HT
+    useEffect(() => {
+        if (currentMatch?.liveState?.period === 'HT') {
+            setShotPeriodFilter('HT');
+        }
+    }, [currentMatch?.liveState?.period, currentMatch?.id]);
+
     // Flag indicating if current match is completed / approved / refereed (Full Time)
     const isFinished = useMemo(() => {
         return isMatchFinished(currentMatch);
@@ -205,14 +226,26 @@ export default function CoachLiveManagement({
     // Check if Coach's team is Home or Away in current match
     const isHome = useMemo(() => {
         if (!currentMatch) return true;
-        const cleanTeamId = String(teamId || '').toLowerCase().replace('-team-pmc', '');
-        const cleanSchoolId = String(schoolId || '').toLowerCase().replace('-team-pmc', '');
+        const cleanTeamId = String(teamId || '').trim().toLowerCase().replace('-team-pmc', '');
+        const cleanSchoolId = String(schoolId || '').trim().toLowerCase().replace('-team-pmc', '');
         const homeVals = [currentMatch.homeTeamId, currentMatch.homeTeam, currentMatch.homeSchoolId].filter(Boolean).map(x => String(x).toLowerCase());
         
-        return homeVals.some(h => 
-            h.includes(cleanTeamId) || cleanTeamId.includes(h) ||
-            h.includes(cleanSchoolId) || cleanSchoolId.includes(h)
+        if (!cleanTeamId && !cleanSchoolId) return true;
+        const matchedHome = homeVals.some(h => 
+            (cleanTeamId && (h.includes(cleanTeamId) || cleanTeamId.includes(h))) ||
+            (cleanSchoolId && (h.includes(cleanSchoolId) || cleanSchoolId.includes(h)))
         );
+        if (matchedHome) return true;
+
+        const awayVals = [currentMatch.awayTeamId, currentMatch.awayTeam, currentMatch.awaySchoolId].filter(Boolean).map(x => String(x).toLowerCase());
+        const matchedAway = awayVals.some(a => 
+            (cleanTeamId && (a.includes(cleanTeamId) || cleanTeamId.includes(a))) ||
+            (cleanSchoolId && (a.includes(cleanSchoolId) || cleanSchoolId.includes(a)))
+        );
+        if (matchedAway) return false;
+
+        // Default to home team perspective for test arena fixtures if coach is observing
+        return true;
     }, [currentMatch, teamId, schoolId]);
 
     const squadSelection = useMemo(() => {
@@ -397,7 +430,7 @@ export default function CoachLiveManagement({
         const conversion = onTarget > 0 ? Math.round((goals / onTarget) * 100) : 0;
 
         // Goalmouth placement zones (Goal frame: x 10%-90%, y 20%-95%)
-        const highCorners = filteredShots.filter(s => s.y < 50 && ((s.x >= 10 && s.x <= 36.6) || (s.x >= 63.3 && s.x <= 90))).length;
+        const highCorners = filteredShots.filter(s => s.y >= 20 && s.y < 50 && ((s.x >= 10 && s.x <= 36.6) || (s.x >= 63.3 && s.x <= 90))).length;
         const lowCorners = filteredShots.filter(s => s.y >= 70 && s.y <= 95 && ((s.x >= 10 && s.x <= 36.6) || (s.x >= 63.3 && s.x <= 90))).length;
         const centralGoal = filteredShots.filter(s => (s.x > 36.6 && s.x < 63.3 && s.y >= 20 && s.y <= 95) || (s.y >= 50 && s.y < 70 && s.x >= 10 && s.x <= 90)).length;
 
@@ -766,35 +799,149 @@ export default function CoachLiveManagement({
             id: `live-${schoolId || 'pmc-demo'}`,
             homeTeam: 'My School FC',
             awayTeam: 'Opponent FC',
+            homeTeamId: schoolId || 'home-team',
+            awayTeamId: 'opponent-team',
             status: 'scheduled'
         };
 
         const homePlayersList = (allPlayers || []).filter(p => p.schoolId === baseMatch.homeTeamId || p.schoolId === schoolId);
         const awayPlayersList = (allPlayers || []).filter(p => p.schoolId === baseMatch.awayTeamId);
 
-        const homeP = homePlayersList.map(p => p.id);
-        const awayP = awayPlayersList.length > 0 ? awayPlayersList.map(p => p.id) : homeP;
+        const homeP = homePlayersList.length >= 11 ? homePlayersList.map(p => p.id) : (allPlayers || []).slice(0, 18).map(p => p.id);
+        const awayP = awayPlayersList.length >= 11 ? awayPlayersList.map(p => p.id) : (allPlayers || []).slice(18, 36).map(p => p.id);
 
-        // Rich 1st Half Shots logged by data capturers
+        const hShooter1 = homePlayersList[0] || { id: homeP[0], name: 'Lead Striker', jerseyNumber: 9 };
+        const hShooter2 = homePlayersList[1] || { id: homeP[1], name: 'Attacking Playmaker', jerseyNumber: 10 };
+        const hShooter3 = homePlayersList[4] || { id: homeP[4], name: 'Winger', jerseyNumber: 11 };
+        const aShooter1 = awayPlayersList[0] || { id: awayP[0], name: 'Opponent Forward', jerseyNumber: 9 };
+
+        // Rich, realistic 1st Half Shots with verified goalmouth coordinates
         const simulated1HShots = [
-            { id: `demo-s1`, minute: 12, period: '1H', type: 'shotOnTarget', result: 'saved', team: 'home', x: 48, y: 22, goalType: 'right-foot', playerName: homePlayersList[0]?.name || 'Striker 1' },
-            { id: `demo-s2`, minute: 18, period: '1H', type: 'shotMissed', result: 'missed', team: 'away', x: 26, y: 38, goalType: 'left-foot', playerName: 'Opponent Winger' },
-            { id: `demo-s3`, minute: 27, period: '1H', type: 'goal', result: 'goal', team: 'home', x: 50, y: 15, goalType: 'right-foot', playerName: homePlayersList[1]?.name || 'Playmaker', assistingPlayerName: homePlayersList[2]?.name || 'Midfielder' },
-            { id: `demo-s4`, minute: 34, period: '1H', type: 'shotBlocked', result: 'blocked', team: 'home', x: 62, y: 25, goalType: 'right-foot', playerName: homePlayersList[3]?.name || 'Forward' },
-            { id: `demo-s5`, minute: 39, period: '1H', type: 'shotOnTarget', result: 'saved', team: 'away', x: 52, y: 18, goalType: 'header', playerName: 'Opponent Striker' },
-            { id: `demo-s6`, minute: 43, period: '1H', type: 'shotMissed', result: 'missed', team: 'home', x: 74, y: 48, goalType: 'right-foot', playerName: homePlayersList[4]?.name || 'Midfielder' },
+            {
+                id: `demo-${Date.now()}-s1`,
+                minute: 12,
+                period: '1H',
+                type: 'goal',
+                result: 'goal',
+                team: 'home',
+                teamId: baseMatch.homeTeamId,
+                playerId: hShooter1.id,
+                playerName: hShooter1.name,
+                jerseyNumber: hShooter1.jerseyNumber || 9,
+                x: 25,
+                y: 32, // Top Left Corner
+                goalType: 'foot',
+                assistingPlayerId: hShooter2.id,
+                assistingPlayerName: hShooter2.name,
+                timestamp: Date.now() - 2200000
+            },
+            {
+                id: `demo-${Date.now()}-s2`,
+                minute: 19,
+                period: '1H',
+                type: 'shotOnTarget',
+                result: 'saved',
+                team: 'away',
+                teamId: baseMatch.awayTeamId,
+                playerId: aShooter1.id,
+                playerName: aShooter1.name,
+                jerseyNumber: aShooter1.jerseyNumber || 9,
+                x: 50,
+                y: 45, // Central Saved
+                goalType: 'foot',
+                timestamp: Date.now() - 1800000
+            },
+            {
+                id: `demo-${Date.now()}-s3`,
+                minute: 27,
+                period: '1H',
+                type: 'goal',
+                result: 'goal',
+                team: 'home',
+                teamId: baseMatch.homeTeamId,
+                playerId: hShooter2.id,
+                playerName: hShooter2.name,
+                jerseyNumber: hShooter2.jerseyNumber || 10,
+                x: 32,
+                y: 35, // Top Corner Header
+                goalType: 'header',
+                assistingPlayerId: hShooter3.id,
+                assistingPlayerName: hShooter3.name,
+                timestamp: Date.now() - 1400000
+            },
+            {
+                id: `demo-${Date.now()}-s4`,
+                minute: 34,
+                period: '1H',
+                type: 'shotBlocked',
+                result: 'blocked',
+                team: 'home',
+                teamId: baseMatch.homeTeamId,
+                playerId: hShooter3.id,
+                playerName: hShooter3.name,
+                jerseyNumber: hShooter3.jerseyNumber || 11,
+                x: 62,
+                y: 55,
+                goalType: 'foot',
+                timestamp: Date.now() - 1000000
+            },
+            {
+                id: `demo-${Date.now()}-s5`,
+                minute: 39,
+                period: '1H',
+                type: 'shotOnTarget',
+                result: 'saved',
+                team: 'away',
+                teamId: baseMatch.awayTeamId,
+                playerId: aShooter1.id,
+                playerName: aShooter1.name,
+                jerseyNumber: aShooter1.jerseyNumber || 9,
+                x: 52,
+                y: 40,
+                goalType: 'header',
+                timestamp: Date.now() - 700000
+            },
+            {
+                id: `demo-${Date.now()}-s6`,
+                minute: 43,
+                period: '1H',
+                type: 'shotMissed',
+                result: 'missed',
+                team: 'home',
+                teamId: baseMatch.homeTeamId,
+                playerId: hShooter1.id,
+                playerName: hShooter1.name,
+                jerseyNumber: hShooter1.jerseyNumber || 9,
+                x: 6,
+                y: 48, // Wide Left Off Target
+                goalType: 'foot',
+                timestamp: Date.now() - 400000
+            }
         ];
 
         const simulatedMatch = {
             ...baseMatch,
             status: 'live',
-            homeScore: 1,
+            homeScore: 2,
             awayScore: 0,
             liveState: {
                 period: 'HT',
                 isRunning: false,
                 elapsedOffset: 45 * 60,
-                possession: { homeSecs: 1480, awaySecs: 1220 }
+                possession: {
+                    homePct: 56,
+                    inContestPct: 14,
+                    awayPct: 30,
+                    homeSecs: 1512,
+                    inContestSecs: 378,
+                    awaySecs: 810,
+                    activeSide: 'home'
+                },
+                timeline: [
+                    ...simulated1HShots,
+                    { id: 'demo-c1', minute: 22, period: '1H', type: 'yellowCard', team: 'away', playerName: aShooter1.name },
+                    { id: 'demo-ht', minute: 45, period: 'HT', type: 'whistle', label: 'Half Time Whistle' }
+                ]
             },
             homeSquadSelection: baseMatch.homeSquadSelection || {
                 startingXI: homeP.slice(0, 11),
@@ -808,13 +955,16 @@ export default function CoachLiveManagement({
             },
             timeline: [
                 ...simulated1HShots,
-                { id: `demo-c1`, minute: 22, period: '1H', type: 'yellowCard', team: 'away', playerName: 'Opponent Midfielder' },
-                { id: `demo-ht`, minute: 45, period: 'HT', type: 'whistle', label: 'Half Time Whistle' }
+                { id: 'demo-c1', minute: 22, period: '1H', type: 'yellowCard', team: 'away', playerName: aShooter1.name },
+                { id: 'demo-ht', minute: 45, period: 'HT', type: 'whistle', label: 'Half Time Whistle' }
             ]
         };
 
         if (onUpdateMatch) onUpdateMatch(simulatedMatch);
-        triggerToast('In-Game Live Demo Session activated! Match set to Halftime (HT) with 1st half stats.');
+        setSelectedMatchId(simulatedMatch.id);
+        setViewMode('halftime_stats');
+        setShotPeriodFilter('HT');
+        triggerToast('✓ In-Game Live Halftime Demo activated! Viewing Halftime Report & Shot Placement.');
     };
 
     const homeTeamTitle = currentMatch?.homeTeam || 'Home Team';
@@ -877,24 +1027,49 @@ export default function CoachLiveManagement({
                                         boxShadow: currentMatch?.status === 'live' ? '0 0 12px rgba(239, 68, 68, 0.2)' : 'none'
                                     }}
                                 >
-                                    {myMatches.map(m => {
-                                        const schoolObj = (schools || []).find(s => s.id === schoolId || s.name === schoolId || s.rawId === schoolId);
-                                        const myTeam = (allTeams || []).find(t => t.id === teamId || t.schoolId === schoolId || t.schoolId === schoolObj?.id);
-                                        const squadInfo = getCoachSquadInfo(m, schoolId, myTeam?.id || teamId, schoolObj?.name);
-                                        const hasXI = squadInfo?.hasSubmittedXI;
-                                        const xiBadge = hasXI ? '✓ XI Ready' : 'Pending XI';
-                                        const isDone = isMatchFinished(m);
-                                        const statusLabel = m.status === 'live' 
-                                            ? `🔴 LIVE [${m.homeScore ?? 0}-${m.awayScore ?? 0}]` 
-                                            : isDone
-                                            ? `🔒 FT [${m.homeScore ?? 0}-${m.awayScore ?? 0}]`
-                                            : `⏳ ${m.round || m.matchday || 'Upcoming'}`;
-                                        return (
-                                            <option key={m.id} value={m.id} style={{ background: '#0f172a', color: '#ffffff' }}>
-                                                {statusLabel} • [{xiBadge}] {m.homeTeam} vs {m.awayTeam}
-                                            </option>
-                                        );
-                                    })}
+                                    {myMatches.length > 0 && (
+                                        <optgroup label="Your Club Fixtures">
+                                            {myMatches.map(m => {
+                                                const schoolObj = (schools || []).find(s => s.id === schoolId || s.name === schoolId || s.rawId === schoolId);
+                                                const myTeam = (allTeams || []).find(t => t.id === teamId || t.schoolId === schoolId || t.schoolId === schoolObj?.id);
+                                                const squadInfo = getCoachSquadInfo(m, schoolId, myTeam?.id || teamId, schoolObj?.name);
+                                                const hasXI = squadInfo?.hasSubmittedXI;
+                                                const xiBadge = hasXI ? '✓ XI Ready' : 'Pending XI';
+                                                const isDone = isMatchFinished(m);
+                                                const statusLabel = m.liveState?.period === 'HT'
+                                                    ? `⏸️ HT [${m.homeScore ?? 0}-${m.awayScore ?? 0}]`
+                                                    : m.status === 'live' 
+                                                    ? `🔴 LIVE [${m.homeScore ?? 0}-${m.awayScore ?? 0}]` 
+                                                    : isDone
+                                                    ? `🔒 FT [${m.homeScore ?? 0}-${m.awayScore ?? 0}]`
+                                                    : `⏳ ${m.round || m.matchday || 'Upcoming'}`;
+                                                return (
+                                                    <option key={m.id} value={m.id} style={{ background: '#0f172a', color: '#ffffff' }}>
+                                                        {statusLabel} • [{xiBadge}] {m.homeTeam} vs {m.awayTeam}
+                                                    </option>
+                                                );
+                                            })}
+                                        </optgroup>
+                                    )}
+                                    {testingArenas.length > 0 && (
+                                        <optgroup label="🧪 Testing &amp; Practice Arenas (Halftime &amp; Realtime)">
+                                            {testingArenas.map(m => {
+                                                const isDone = isMatchFinished(m);
+                                                const statusLabel = m.liveState?.period === 'HT'
+                                                    ? `⏸️ HALFTIME REPORT ARENA [${m.homeScore ?? 0}-${m.awayScore ?? 0}]`
+                                                    : m.status === 'live'
+                                                    ? `🔴 IN-GAME REALTIME ARENA [${m.homeScore ?? 0}-${m.awayScore ?? 0}]`
+                                                    : isDone
+                                                    ? `🔒 FT [${m.homeScore ?? 0}-${m.awayScore ?? 0}]`
+                                                    : `⏳ Scheduled Testing Arena`;
+                                                return (
+                                                    <option key={m.id} value={m.id} style={{ background: '#0f172a', color: '#38bdf8' }}>
+                                                        {statusLabel} • {m.homeTeam} vs {m.awayTeam}
+                                                    </option>
+                                                );
+                                            })}
+                                        </optgroup>
+                                    )}
                                 </select>
                             </div>
                         )}
@@ -940,33 +1115,75 @@ export default function CoachLiveManagement({
                                 gap: '6px'
                             }}
                         >
-                            Halftime &amp; In-Game Shot Analysis
+                            {currentMatch?.liveState?.period === 'HT' ? (
+                                <>
+                                    <span>⏸️</span>
+                                    <span>Halftime Report &amp; Team Talk</span>
+                                    <span style={{ fontSize: '9px', fontWeight: '900', background: '#fbbf24', color: '#04101e', padding: '1px 6px', borderRadius: '4px', marginLeft: '4px' }}>HT READY</span>
+                                </>
+                            ) : currentMatch?.status === 'live' ? (
+                                <>
+                                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 6px #ef4444' }}></span>
+                                    <span>In-Game Realtime Analysis</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span>📊</span>
+                                    <span>Halftime Report &amp; In-Game Analysis</span>
+                                </>
+                            )}
                         </button>
                     </div>
 
-                    {/* Demo Mode Quick Activation Button */}
-                    {currentMatch?.status !== 'live' && (
-                        <button
-                            type="button"
-                            onClick={handleLaunchLiveDemo}
-                            style={{
-                                padding: '8px 16px',
-                                borderRadius: '8px',
-                                fontSize: '12px',
-                                fontWeight: '800',
-                                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                                color: '#ffffff',
-                                border: 'none',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                boxShadow: '0 2px 10px rgba(245, 158, 11, 0.4)'
-                            }}
-                        >
-                            Launch In-Game Live Demo (Halftime)
-                        </button>
-                    )}
+                    {/* Test Fixture & Demo Quick Actions */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {onOpenQuickTest && (
+                            <button
+                                type="button"
+                                onClick={onOpenQuickTest}
+                                style={{
+                                    padding: '8px 14px',
+                                    borderRadius: '8px',
+                                    fontSize: '12px',
+                                    fontWeight: '800',
+                                    background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(16, 185, 129, 0.25))',
+                                    color: '#38bdf8',
+                                    border: '1.5px solid rgba(56, 189, 248, 0.5)',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    boxShadow: '0 2px 10px rgba(56, 189, 248, 0.25)'
+                                }}
+                                title="Create custom test fixtures with Halftime or In-Game state"
+                            >
+                                <span>🧪</span>
+                                <span>+ Add Test Fixture</span>
+                            </button>
+                        )}
+                        {currentMatch?.status !== 'live' && (
+                            <button
+                                type="button"
+                                onClick={handleLaunchLiveDemo}
+                                style={{
+                                    padding: '8px 16px',
+                                    borderRadius: '8px',
+                                    fontSize: '12px',
+                                    fontWeight: '800',
+                                    background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    boxShadow: '0 2px 10px rgba(245, 158, 11, 0.4)'
+                                }}
+                            >
+                                Launch Live Halftime Demo
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Live Match Scoreboard & Live Possession Bar */}
@@ -1551,6 +1768,113 @@ export default function CoachLiveManagement({
             {viewMode === 'halftime_stats' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     
+                    {/* ═══ EXECUTIVE HALFTIME REPORT & TEAM TALK DIRECTIVE ═══ */}
+                    {currentMatch?.liveState?.period === 'HT' ? (
+                        <div className="glass-panel" style={{
+                            padding: '20px 24px',
+                            borderRadius: '16px',
+                            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(15, 23, 42, 0.95) 100%)',
+                            border: '1.5px solid rgba(16, 185, 129, 0.45)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '14px',
+                            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.45)'
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <span style={{ fontSize: '26px' }}>⏸️</span>
+                                    <div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '900', color: '#4ade80', letterSpacing: '0.02em' }}>
+                                                OFFICIAL HALFTIME REPORT &amp; TEAM TALK BRIEFING
+                                            </h3>
+                                            <span style={{
+                                                fontSize: '10px', fontWeight: '900', padding: '2px 8px', borderRadius: '6px',
+                                                background: 'rgba(251, 191, 36, 0.25)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.5)'
+                                            }}>
+                                                45:00 • HALF TIME
+                                            </span>
+                                        </div>
+                                        <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                            First Half Matchday Summary &amp; Second Half Tactical Adjustments
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('pitch_subs')}
+                                    style={{
+                                        padding: '8px 18px', borderRadius: '10px',
+                                        background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                                        color: '#ffffff', border: 'none', fontSize: '12.5px', fontWeight: '800',
+                                        cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
+                                        boxShadow: '0 4px 14px rgba(59, 130, 246, 0.35)'
+                                    }}
+                                >
+                                    <span>📋</span>
+                                    <span>Plan 2nd Half Substitutions ➜</span>
+                                </button>
+                            </div>
+
+                            {/* Halftime Quick Stats Ribbon */}
+                            <div style={{
+                                display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px',
+                                background: 'rgba(0, 0, 0, 0.3)', padding: '14px 18px', borderRadius: '12px',
+                                border: '1px solid rgba(255, 255, 255, 0.08)'
+                            }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Half-Time Score</span>
+                                    <div style={{ fontSize: '20px', fontWeight: '900', color: '#ffffff' }}>
+                                        {homeTeamTitle} {currentMatch?.homeScore ?? 0} - {currentMatch?.awayScore ?? 0} {awayTeamTitle}
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>1H Possession Balance</span>
+                                    <div style={{ fontSize: '13px', fontWeight: '800', color: '#38bdf8' }}>
+                                        Home {possessionStats.homePct}% · ⚔️ {possessionStats.inContestPct || 0}% · Away {possessionStats.awayPct}%
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>1H Shot Quality</span>
+                                    <div style={{ fontSize: '13px', fontWeight: '800', color: '#4ade80' }}>
+                                        {shotMetrics.onTarget} on target ({shotMetrics.accuracy}% accuracy · {shotMetrics.goals} goals)
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ) : currentMatch?.status === 'live' ? (
+                        <div className="glass-panel" style={{
+                            padding: '16px 20px',
+                            borderRadius: '14px',
+                            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(15, 23, 42, 0.95) 100%)',
+                            border: '1.5px solid rgba(239, 68, 68, 0.4)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '12px'
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 10px #ef4444' }} />
+                                <div>
+                                    <div style={{ fontSize: '15px', fontWeight: '900', color: '#fca5a5' }}>
+                                        LIVE IN-GAME REALTIME ANALYSIS · MINUTE {currentMatchMinute}'
+                                    </div>
+                                    <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                                        Realtime match event feed &amp; goalmouth target monitoring synchronized across match officials
+                                    </span>
+                                </div>
+                            </div>
+                            <div style={{
+                                padding: '6px 14px', borderRadius: '20px', background: 'rgba(0,0,0,0.4)',
+                                border: '1px solid rgba(255,255,255,0.15)', fontSize: '12px', fontWeight: '800', color: '#ffffff'
+                            }}>
+                                ⏱️ {currentClockDisplay}
+                            </div>
+                        </div>
+                    ) : null}
+
                     {/* Period & Team Filter Bar */}
                     <div className="glass-panel" style={{
                         padding: '14px 18px',
