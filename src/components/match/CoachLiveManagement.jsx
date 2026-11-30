@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import JerseyIcon from '../JerseyIcon';
 import { PMC_MATCHES } from '../../utils/pmcDataLoader';
-import { isMatchForTeam, isMatchFinished, getRelevantCoachMatch, sortCoachMatches, getCoachSquadInfo } from '../../utils/fixtureUtils';
+import { isMatchForTeam, isSideForTeam, isMatchFinished, getRelevantCoachMatch, sortCoachMatches, getCoachSquadInfo } from '../../utils/fixtureUtils';
 import { resolvePlayer, resolvePlayerName } from '../../utils/playerResolver';
 
 // Standard Tactical Formations
@@ -223,30 +223,26 @@ export default function CoachLiveManagement({
     }, [currentMatch]);
 
 
-    // Check if Coach's team is Home or Away in current match
+    // Check if Coach's team is Home or Away in current match (strict ID equality, no substring collisions)
     const isHome = useMemo(() => {
         if (!currentMatch) return true;
-        const cleanTeamId = String(teamId || '').trim().toLowerCase().replace('-team-pmc', '');
-        const cleanSchoolId = String(schoolId || '').trim().toLowerCase().replace('-team-pmc', '');
-        const homeVals = [currentMatch.homeTeamId, currentMatch.homeTeam, currentMatch.homeSchoolId].filter(Boolean).map(x => String(x).toLowerCase());
-        
-        if (!cleanTeamId && !cleanSchoolId) return true;
-        const matchedHome = homeVals.some(h => 
-            (cleanTeamId && (h.includes(cleanTeamId) || cleanTeamId.includes(h))) ||
-            (cleanSchoolId && (h.includes(cleanSchoolId) || cleanSchoolId.includes(h)))
-        );
-        if (matchedHome) return true;
+        const schoolObj = (schools || []).find(s => s.id === schoolId || s.name === schoolId || s.rawId === schoolId);
+        const schoolNameStr = schoolObj?.name || '';
+        const myTeam = (allTeams || []).find(t => t.id === teamId || t.schoolId === schoolId || t.schoolId === schoolObj?.id);
+        const targetTeamId = myTeam?.id || teamId;
 
-        const awayVals = [currentMatch.awayTeamId, currentMatch.awayTeam, currentMatch.awaySchoolId].filter(Boolean).map(x => String(x).toLowerCase());
-        const matchedAway = awayVals.some(a => 
-            (cleanTeamId && (a.includes(cleanTeamId) || cleanTeamId.includes(a))) ||
-            (cleanSchoolId && (a.includes(cleanSchoolId) || cleanSchoolId.includes(a)))
-        );
-        if (matchedAway) return false;
+        if (!schoolId && !targetTeamId && !schoolNameStr) return true;
+
+        if (isSideForTeam(currentMatch.homeTeamId, currentMatch.homeSchoolId, currentMatch.homeTeam, schoolId, targetTeamId, schoolNameStr)) {
+            return true;
+        }
+        if (isSideForTeam(currentMatch.awayTeamId, currentMatch.awaySchoolId, currentMatch.awayTeam, schoolId, targetTeamId, schoolNameStr)) {
+            return false;
+        }
 
         // Default to home team perspective for test arena fixtures if coach is observing
         return true;
-    }, [currentMatch, teamId, schoolId]);
+    }, [currentMatch, teamId, schoolId, schools, allTeams]);
 
     const squadSelection = useMemo(() => {
         if (!currentMatch) return null;

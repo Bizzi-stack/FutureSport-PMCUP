@@ -13,7 +13,7 @@ import {
     getRefereeContactSettings 
 } from '../services/refereeNotificationService';
 import { PMC_MATCHES } from '../utils/pmcDataLoader';
-import { isMatchForTeam } from '../utils/fixtureUtils';
+import { isMatchForTeam, isSideForTeam } from '../utils/fixtureUtils';
 
 // Formation layouts define rows from back (GK) to front (FWD)
 // Each row has: y position (% from top), count of players, role, and position labels
@@ -241,14 +241,8 @@ export default function MatchdaySquadSelection({ matches, schoolId, allPlayers, 
 
     const isHome = useMemo(() => {
         if (!selectedMatch) return false;
-        const targets = [
-            schoolId, schoolName,
-            ...(allTeams || []).filter(t => t.schoolId === schoolId).flatMap(t => [t.id, t.name])
-        ].filter(Boolean).map(x => String(x).toLowerCase());
-
-        const homeVals = [selectedMatch.homeTeamId, selectedMatch.homeTeam, selectedMatch.homeSchoolId].filter(Boolean).map(x => String(x).toLowerCase());
-        return homeVals.some(h => targets.some(t => h.includes(t) || t.includes(h)));
-    }, [selectedMatch, schoolId, schoolName, allTeams]);
+        return isSideForTeam(selectedMatch.homeTeamId, selectedMatch.homeSchoolId, selectedMatch.homeTeam, schoolId, myTeamIds[0], schoolName);
+    }, [selectedMatch, schoolId, schoolName, myTeamIds]);
 
     const eligiblePlayers = useMemo(() => {
         if (!selectedMatch) return [];
@@ -753,10 +747,7 @@ export default function MatchdaySquadSelection({ matches, schoolId, allPlayers, 
                         </div>
                         <div style={{ flex: 1, overflowY: 'auto', padding: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                             {myMatches.map(m => {
-                                const cleanId = String(schoolId || '').toLowerCase().replace('-team-pmc', '');
-                                const cleanName = String(schoolName || '').toLowerCase().trim();
-                                const isMatchHome = String(m.homeTeamId || '').toLowerCase().includes(cleanId) ||
-                                                    String(m.homeTeam || '').toLowerCase().includes(cleanName);
+                                const isMatchHome = isSideForTeam(m.homeTeamId, m.homeSchoolId, m.homeTeam, schoolId, myTeamIds[0], schoolName);
                                 const squadKey = isMatchHome ? 'homeSquadSelection' : 'awaySquadSelection';
                                 const submitted = !!(m[squadKey]?.confirmedAt || m[squadKey]?.submittedAt);
                                 const isFinished = m.status === 'completed' || m.status === 'refereed';
